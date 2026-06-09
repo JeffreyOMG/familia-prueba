@@ -1,0 +1,412 @@
+<!-- SVG Liquid Glass Distortion Filter — renders off-screen, used by CSS filter -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none;overflow:hidden;" aria-hidden="true">
+  <defs>
+    <filter id="lg-distort-header" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018 0.022" numOctaves="2" seed="47" result="noise"/>
+      <feGaussianBlur in="noise" stdDeviation="1.5" result="blurred"/>
+      <feDisplacementMap in="SourceGraphic" in2="blurred" scale="28" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="lg-distort-nav" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.022 0.018" numOctaves="2" seed="92" result="noise"/>
+      <feGaussianBlur in="noise" stdDeviation="1.2" result="blurred"/>
+      <feDisplacementMap in="SourceGraphic" in2="blurred" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<nav class="navbar" id="main-navbar">
+
+  <!-- ── MÓVIL: Liquid Glass Instagram style ── -->
+  <div class="navbar-mobile-ig">
+    <div class="navbar-ig-left">
+      <span class="navbar-ig-brand">
+        <span class="brand-pink">FAMILLY</span><span class="brand-white">APP</span>
+      </span>
+    </div>
+    <div class="navbar-ig-right">
+      <button class="navbar-ig-btn notif-trigger" id="notif-btn-mobile" title="Notificaciones" aria-label="Notificaciones" onclick="toggleNotifPanel()">
+        <span class="material-symbols-outlined">favorite</span>
+        <span class="notif-badge" id="notif-badge-mobile" style="display:none">0</span>
+      </button>
+      <button class="navbar-ig-btn" onclick="irSeccion('buscador')" title="Buscar" aria-label="Buscar">
+        <span class="material-symbols-outlined">search</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── ESCRITORIO: layout original ── -->
+  <div class="navbar-left navbar-desktop-only">
+    <button id="menu-toggle" onclick="toggleSidebar()" class="hamburger-btn" aria-label="Menú">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="navbar-title" id="nav-title">Inicio</span>
+  </div>
+  <div class="navbar-right navbar-desktop-only">
+    <button class="nav-icon-btn" onclick="irSeccion('buscador')" title="Buscar">
+      <span class="material-symbols-outlined">search</span>
+    </button>
+    <button class="nav-icon-btn notif-trigger" id="notif-btn-desktop" title="Notificaciones" onclick="toggleNotifPanel()" style="position:relative;">
+      <span class="material-symbols-outlined">notifications</span>
+      <span class="notif-badge" id="notif-badge-desktop" style="display:none">0</span>
+    </button>
+    <span class="navbar-date">{{ ahora }}</span>
+    <img src="{{ usuario.foto or '' }}" class="user-avatar-img navbar-av-img"
+         style="cursor:pointer;{{ '' if usuario.foto else 'display:none;' }}"
+         onclick="irSeccion('perfil')" alt="perfil">
+    <div class="user-avatar navbar-av-letter"
+         style="cursor:pointer;{{ 'display:none;' if usuario.foto else '' }}"
+         onclick="irSeccion('perfil')">{{ usuario.nombre[0]|upper }}</div>
+  </div>
+</nav>
+
+<!-- ── Panel de Notificaciones ── -->
+<div id="notif-panel" class="notif-panel" style="display:none;">
+  <div class="notif-panel-header">
+    <span>Actividad</span>
+    <button class="notif-mark-all" onclick="marcarTodasLeidas()">Marcar todas</button>
+  </div>
+  <div id="notif-list" class="notif-list">
+    <div class="notif-empty">Sin notificaciones aún</div>
+  </div>
+</div>
+<div id="notif-overlay" class="notif-overlay" style="display:none;" onclick="cerrarNotifPanel()"></div>
+
+<script>
+/* Liquid Glass scroll effect — mobile only */
+(function () {
+  var THRESHOLD = 20;
+  var navbar    = null;
+  var cleanups  = [];
+
+  function handler() {
+    if (!navbar) return;
+    var mc  = document.querySelector('.main-content');
+    var top = (mc && mc.scrollTop > 0) ? mc.scrollTop : (window.scrollY || 0);
+    navbar.classList.toggle('ig-scrolled', top > THRESHOLD);
+  }
+
+  function attach() {
+    navbar = document.getElementById('main-navbar');
+    if (!navbar || window.innerWidth > 768) return;
+
+    var mc = document.querySelector('.main-content');
+    var opts = { passive: true };
+
+    if (mc)     { mc.addEventListener('scroll', handler, opts);     cleanups.push(function(){ mc.removeEventListener('scroll', handler, opts); }); }
+    window.addEventListener('scroll',   handler, opts);
+    document.addEventListener('scroll', handler, opts);
+    cleanups.push(function(){ window.removeEventListener('scroll', handler, opts); });
+    cleanups.push(function(){ document.removeEventListener('scroll', handler, opts); });
+
+    handler(); /* initial state */
+  }
+
+  function detach() {
+    cleanups.forEach(function(fn){ fn(); });
+    cleanups = [];
+    if (navbar) navbar.classList.remove('ig-scrolled');
+  }
+
+  function onResize() {
+    detach();
+    if (window.innerWidth <= 768) attach();
+  }
+
+  window.addEventListener('resize', onResize, { passive: true });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      attach();
+      setTimeout(attach, 250); /* re-attach after main-content mounts */
+    });
+  } else {
+    attach();
+    setTimeout(attach, 250);
+  }
+})();
+</script>
+
+<!-- ── Sistema de Notificaciones en Tiempo Real ── -->
+<style>
+.notif-badge {
+  position: absolute;
+  top: -4px; right: -4px;
+  background: #e53e3e;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  min-width: 18px; height: 18px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 4px;
+  pointer-events: none;
+  line-height: 1;
+}
+.notif-trigger { position: relative !important; }
+
+/* Panel */
+.notif-panel {
+  position: fixed;
+  top: 60px; right: 12px;
+  width: 340px; max-width: calc(100vw - 24px);
+  max-height: 480px;
+  background: var(--glass-bg, rgba(24,24,40,0.97));
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  overflow: hidden;
+  z-index: 9999;
+  display: flex; flex-direction: column;
+  animation: notifIn .18s ease;
+}
+@keyframes notifIn { from { opacity:0; transform:translateY(-8px) scale(.97); } to { opacity:1; transform:none; } }
+
+.notif-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px 10px;
+  font-weight: 700; font-size: 15px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  color: var(--text-primary, #f0f0f0);
+}
+.notif-mark-all {
+  background: none; border: none; cursor: pointer;
+  color: var(--accent, #a78bfa); font-size: 12px; padding: 0;
+}
+.notif-mark-all:hover { text-decoration: underline; }
+
+.notif-list { overflow-y: auto; flex: 1; }
+.notif-empty { padding: 28px 16px; text-align: center; color: rgba(255,255,255,0.4); font-size: 14px; }
+
+.notif-item {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  cursor: pointer;
+  transition: background .15s;
+}
+.notif-item:hover { background: rgba(255,255,255,0.05); }
+.notif-item.no-leida { background: rgba(167,139,250,0.07); }
+.notif-item.no-leida:hover { background: rgba(167,139,250,0.12); }
+
+.notif-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  object-fit: cover; flex-shrink: 0;
+}
+.notif-avatar-letter {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--accent, #a78bfa);
+  color: #fff; font-weight: 700; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.notif-body { flex: 1; min-width: 0; }
+.notif-texto { font-size: 13px; color: var(--text-primary, #f0f0f0); line-height: 1.4; }
+.notif-tiempo { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+.notif-icono { font-size: 18px; flex-shrink: 0; }
+
+.notif-overlay {
+  position: fixed; inset: 0; z-index: 9998;
+}
+
+/* Toast flotante */
+.notif-toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  background: rgba(24,24,40,0.96);
+  border: 1px solid rgba(167,139,250,0.3);
+  border-radius: 12px;
+  padding: 10px 16px;
+  display: flex; align-items: center; gap: 10px;
+  max-width: 320px; width: calc(100vw - 32px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  z-index: 10001;
+  animation: toastIn .25s ease;
+  cursor: pointer;
+}
+@keyframes toastIn { from { opacity:0; transform:translateX(-50%) translateY(20px); } to { opacity:1; transform:translateX(-50%) translateY(0); } }
+.notif-toast-icono { font-size: 22px; }
+.notif-toast-texto { font-size: 13px; color: #f0f0f0; line-height: 1.4; }
+</style>
+
+<script>
+(function(){
+  var panelAbierto = false;
+  var notificaciones = [];
+  var noLeidas = 0;
+
+  /* ── Badges ── */
+  function actualizarBadges(n) {
+    noLeidas = n;
+    ['notif-badge-mobile','notif-badge-desktop'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (n > 0) {
+        el.textContent = n > 99 ? '99+' : n;
+        el.style.display = 'flex';
+      } else {
+        el.style.display = 'none';
+      }
+    });
+  }
+
+  /* ── Cargar notificaciones desde API ── */
+  function cargarNotificaciones() {
+    fetch('/api/notificaciones')
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        if (!data.ok) return;
+        notificaciones = data.notificaciones;
+        actualizarBadges(data.no_leidas);
+        if (panelAbierto) renderPanel();
+      }).catch(function(){});
+  }
+
+  /* ── Tiempo relativo ── */
+  function tiempoRelativo(fechaStr) {
+    var diff = (Date.now() - new Date(fechaStr).getTime()) / 1000;
+    if (diff < 60)  return 'ahora';
+    if (diff < 3600) return Math.floor(diff/60) + ' min';
+    if (diff < 86400) return Math.floor(diff/3600) + 'h';
+    return Math.floor(diff/86400) + 'd';
+  }
+
+  /* ── Render del panel ── */
+  function renderPanel() {
+    var list = document.getElementById('notif-list');
+    if (!list) return;
+    if (!notificaciones.length) {
+      list.innerHTML = '<div class="notif-empty">Sin notificaciones aún</div>';
+      return;
+    }
+    list.innerHTML = notificaciones.map(function(n){
+      var avatar = n.actor_foto
+        ? '<img class="notif-avatar" src="'+n.actor_foto+'" alt="">'
+        : '<div class="notif-avatar-letter">'+(n.actor_nombre||'?')[0].toUpperCase()+'</div>';
+      var iconos = { like:'❤️', comentario:'💬', repost:'🔁', seguidor:'👤' };
+      var icono = iconos[n.tipo] || '🔔';
+      var leida = n.leida ? '' : ' no-leida';
+      return '<div class="notif-item'+leida+'" onclick="clickNotif('+n.id+','+( n.post_id||'null')+')">'
+        + avatar
+        + '<div class="notif-body"><div class="notif-texto">'+icono+' '+(n.tipo==='like'?'❤️ ':'')+(n.actor_nombre||'')
+          +(n.tipo==='like'?' le dio like a tu publicación'
+           :n.tipo==='comentario'?' comentó tu publicación'
+           :n.tipo==='repost'?' reposteó tu publicación'
+           :n.tipo==='seguidor'?' comenzó a seguirte':' nueva actividad')
+        +'</div><div class="notif-tiempo">'+tiempoRelativo(n.fecha)+'</div></div>'
+        + '<span class="notif-icono">'+icono+'</span>'
+        + '</div>';
+    }).join('');
+  }
+
+  /* ── Abrir/cerrar panel ── */
+  window.toggleNotifPanel = function() {
+    var panel = document.getElementById('notif-panel');
+    var overlay = document.getElementById('notif-overlay');
+    if (!panel) return;
+    panelAbierto = !panelAbierto;
+    panel.style.display = panelAbierto ? 'flex' : 'none';
+    overlay.style.display = panelAbierto ? 'block' : 'none';
+    if (panelAbierto) {
+      cargarNotificaciones();
+      renderPanel();
+    }
+  };
+
+  window.cerrarNotifPanel = function() {
+    panelAbierto = false;
+    var panel = document.getElementById('notif-panel');
+    var overlay = document.getElementById('notif-overlay');
+    if (panel) panel.style.display = 'none';
+    if (overlay) overlay.style.display = 'none';
+  };
+
+  window.clickNotif = function(id, postId) {
+    fetch('/api/notificaciones/marcar_leidas', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({id: id})
+    });
+    // Marcar como leída en local
+    notificaciones.forEach(function(n){ if(n.id===id) n.leida=true; });
+    actualizarBadges(Math.max(0, noLeidas-1));
+    cerrarNotifPanel();
+    if (postId) {
+      irSeccion && irSeccion('inicio');
+    }
+  };
+
+  window.marcarTodasLeidas = function() {
+    fetch('/api/notificaciones/marcar_leidas', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({})
+    });
+    notificaciones.forEach(function(n){ n.leida=true; });
+    actualizarBadges(0);
+    renderPanel();
+  };
+
+  /* ── Toast de nueva notificación ── */
+  function mostrarToast(datos) {
+    var existing = document.querySelector('.notif-toast');
+    if (existing) existing.remove();
+    var toast = document.createElement('div');
+    toast.className = 'notif-toast';
+    toast.innerHTML = '<span class="notif-toast-icono">'+datos.icono+'</span>'
+      + '<div class="notif-toast-texto">'+datos.texto+'</div>';
+    toast.onclick = function(){ toast.remove(); toggleNotifPanel(); };
+    document.body.appendChild(toast);
+    setTimeout(function(){ if(toast.parentNode) toast.remove(); }, 4000);
+  }
+
+  /* ── SSE ── */
+  var _esFuente = null;   // referencia única — evita múltiples instancias activas
+
+  function conectarSSE() {
+    if (!window.EventSource) return;
+    // Cerrar instancia anterior antes de crear una nueva
+    if (_esFuente) {
+      _esFuente.close();
+      _esFuente = null;
+    }
+    var es = new EventSource('/stream');
+    _esFuente = es;
+
+    es.addEventListener('notificacion', function(e){
+      try {
+        var datos = JSON.parse(e.data);
+        noLeidas++;
+        actualizarBadges(noLeidas);
+        mostrarToast(datos);
+        if (panelAbierto) cargarNotificaciones();
+      } catch(err) {}
+    });
+
+    // Sincroniza badge en otras pestañas cuando el usuario marca como leído en una
+    es.addEventListener('badge_sync', function(e){
+      try {
+        var datos = JSON.parse(e.data);
+        actualizarBadges(typeof datos.no_leidas === 'number' ? datos.no_leidas : 0);
+        if (panelAbierto) cargarNotificaciones();
+      } catch(err) {}
+    });
+
+    es.onerror = function() {
+      if (_esFuente === es) {   // solo reconectar si esta instancia sigue siendo la activa
+        es.close();
+        _esFuente = null;
+        setTimeout(conectarSSE, 5000);
+      }
+    };
+  }
+
+  /* ── Init ── */
+  function init() {
+    cargarNotificaciones();
+    conectarSSE();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>

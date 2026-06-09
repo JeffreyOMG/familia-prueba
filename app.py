@@ -1,0 +1,46 @@
+from flask import Flask
+from database import init_db, init_amigo_secreto, close_db
+import os
+
+app = Flask(__name__)
+app.secret_key = os.getenv("SECRET_KEY", "familia-secret-2026")
+app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
+
+app.teardown_appcontext(close_db)
+
+import json as _json
+@app.template_filter('fromjson')
+def fromjson_filter(s):
+    try: return _json.loads(s)
+    except: return []
+
+from routes.auth           import auth_bp
+from routes.dashboard      import dash_bp
+from routes.posts          import posts_bp
+from routes.finanzas       import fin_bp
+from routes.perfil         import perfil_bp
+from routes.galeria        import galeria_bp
+from routes.mundial        import mundial_bp
+from routes.buscar         import buscar_bp
+from routes.eventos        import eventos_bp
+from routes.ajustes        import ajustes_bp
+from routes.amigo_secreto  import amigo_bp
+from routes.cajitas        import cajitas_bp
+from routes.admin          import admin_bp          # ← NUEVO
+from routes.seguidores     import seguidores_bp     # ← FASE 3.1
+from routes.notificaciones import notif_bp          # ← TIEMPO REAL
+
+for bp in [auth_bp, dash_bp, posts_bp, fin_bp, perfil_bp,
+           galeria_bp, mundial_bp, buscar_bp, eventos_bp, ajustes_bp,
+           amigo_bp, cajitas_bp, admin_bp, seguidores_bp, notif_bp]:
+    app.register_blueprint(bp)
+
+with app.app_context():
+    try:
+        init_db()
+        init_amigo_secreto()
+    except Exception as e:
+        print(f"DB init warning: {e}")
+
+if __name__ == "__main__":
+    app.run(port=5000, threaded=True)

@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Panel Admin — Familia</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f13; --surface: #1a1a22; --surface2: #22222e;
+      --border: #2e2e3e; --text: #f0f0f5; --text2: #9090aa; --text3: #505065;
+      --accent: #7c6af7; --accent2: #5a4ee0;
+      --green: #22c55e; --yellow: #eab308; --red: #ef4444;
+      --font: 'DM Sans', sans-serif;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text);
+           min-height: 100vh; padding: 0; }
+
+    /* ── Header ───────────────────────────────────────────────────── */
+    .admin-header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 16px 24px; display: flex; align-items: center;
+      justify-content: space-between; position: sticky; top: 0; z-index: 10;
+    }
+    .admin-header-left { display: flex; align-items: center; gap: 12px; }
+    .admin-logo { width: 36px; height: 36px; border-radius: 10px;
+                  background: linear-gradient(135deg, var(--accent), #a855f7);
+                  display: flex; align-items: center; justify-content: center; }
+    .admin-logo .material-symbols-outlined { font-size: 20px; color: #fff;
+                                             font-variation-settings: 'FILL' 1; }
+    .admin-title { font-size: 18px; font-weight: 700; }
+    .admin-subtitle { font-size: 12px; color: var(--text2); }
+    .admin-back { display: flex; align-items: center; gap: 6px; padding: 8px 16px;
+                  background: var(--surface2); border: 1px solid var(--border);
+                  border-radius: 8px; color: var(--text2); text-decoration: none;
+                  font-size: 13px; font-weight: 600; transition: all .15s; }
+    .admin-back:hover { color: var(--text); border-color: var(--accent); }
+    .admin-back .material-symbols-outlined { font-size: 16px; }
+
+    /* ── Stats ──────────────────────────────────────────────────────── */
+    .stats-row { display: flex; gap: 12px; padding: 20px 24px; flex-wrap: wrap; }
+    .stat-card { flex: 1; min-width: 110px; background: var(--surface);
+                 border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+                 display: flex; flex-direction: column; gap: 4px; }
+    .stat-label { font-size: 11px; font-weight: 600; color: var(--text2);
+                  text-transform: uppercase; letter-spacing: .5px; }
+    .stat-val { font-size: 28px; font-weight: 700; }
+    .stat-val--total  { color: var(--accent); }
+    .stat-val--admin  { color: var(--red); }
+    .stat-val--miembro{ color: var(--green); }
+    .stat-val--invitado{ color: var(--yellow); }
+
+    /* ── Tabla ──────────────────────────────────────────────────────── */
+    .table-wrap { padding: 0 24px 40px; }
+    .table-header { display: flex; align-items: center; justify-content: space-between;
+                    margin-bottom: 14px; }
+    .table-header h2 { font-size: 15px; font-weight: 700; }
+    .search-box { display: flex; align-items: center; gap: 8px;
+                  background: var(--surface); border: 1px solid var(--border);
+                  border-radius: 8px; padding: 7px 12px; }
+    .search-box .material-symbols-outlined { font-size: 16px; color: var(--text3); }
+    .search-box input { background: none; border: none; outline: none;
+                        color: var(--text); font-family: var(--font); font-size: 13px;
+                        width: 160px; }
+    .search-box input::placeholder { color: var(--text3); }
+
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { border-bottom: 1px solid var(--border); }
+    th { text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 700;
+         color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+    tbody tr:hover { background: var(--surface); }
+    td { padding: 12px; font-size: 13px; vertical-align: middle; }
+
+    .user-cell { display: flex; align-items: center; gap: 10px; }
+    .u-avatar { width: 32px; height: 32px; border-radius: 50%;
+                background: linear-gradient(135deg, var(--accent), #a855f7);
+                display: flex; align-items: center; justify-content: center;
+                font-size: 13px; font-weight: 700; flex-shrink: 0; }
+    .u-name { font-weight: 600; }
+    .u-sub  { font-size: 11px; color: var(--text2); }
+
+    /* Role badges */
+    .badge { display: inline-flex; align-items: center; gap: 4px;
+             padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge--admin   { background: rgba(239,68,68,.15); color: #ef4444; border: 1px solid rgba(239,68,68,.3); }
+    .badge--miembro { background: rgba(34,197,94,.15); color: #22c55e; border: 1px solid rgba(34,197,94,.3); }
+    .badge--invitado{ background: rgba(234,179,8,.15);  color: #eab308; border: 1px solid rgba(234,179,8,.3); }
+    .badge--baneado { background: rgba(100,100,100,.15); color: #888; border: 1px solid #444; }
+
+    /* Select de rol */
+    .rol-select { background: var(--surface2); border: 1px solid var(--border);
+                  color: var(--text); border-radius: 6px; padding: 5px 8px;
+                  font-family: var(--font); font-size: 12px; cursor: pointer; outline: none; }
+    .rol-select:focus { border-color: var(--accent); }
+
+    /* Action buttons */
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .act-btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px;
+               border-radius: 6px; font-size: 12px; font-weight: 600;
+               border: 1px solid; cursor: pointer; background: none; font-family: var(--font);
+               transition: all .15s; }
+    .act-btn .material-symbols-outlined { font-size: 14px; }
+    .act-btn--save { color: var(--green); border-color: rgba(34,197,94,.4); }
+    .act-btn--save:hover { background: rgba(34,197,94,.1); }
+    .act-btn--ban  { color: var(--yellow); border-color: rgba(234,179,8,.4); }
+    .act-btn--ban:hover { background: rgba(234,179,8,.1); }
+    .act-btn--unban{ color: var(--accent); border-color: rgba(124,106,247,.4); }
+    .act-btn--unban:hover { background: rgba(124,106,247,.1); }
+    .act-btn--del  { color: var(--red); border-color: rgba(239,68,68,.4); }
+    .act-btn--del:hover { background: rgba(239,68,68,.1); }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface2);
+             border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px;
+             font-size: 13px; font-weight: 600; z-index: 999; display: none;
+             align-items: center; gap: 8px; box-shadow: 0 8px 32px rgba(0,0,0,.4); }
+    .toast.show { display: flex; animation: slideUp .25s ease; }
+    .toast--ok  { border-color: rgba(34,197,94,.4); color: var(--green); }
+    .toast--err { border-color: rgba(239,68,68,.4); color: var(--red); }
+    @keyframes slideUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; } }
+
+    @media(max-width: 700px) {
+      th.hide-mobile, td.hide-mobile { display: none; }
+      .stats-row { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="admin-header">
+  <div class="admin-header-left">
+    <div class="admin-logo">
+      <span class="material-symbols-outlined">admin_panel_settings</span>
+    </div>
+    <div>
+      <div class="admin-title">Panel de Administración</div>
+      <div class="admin-subtitle">Control total del sistema</div>
+    </div>
+  </div>
+  <a href="/dashboard" class="admin-back">
+    <span class="material-symbols-outlined">arrow_back</span>
+    Volver
+  </a>
+</header>
+
+<!-- Stats -->
+{% set total   = usuarios|length %}
+{% set n_admin   = usuarios|selectattr('rol','eq','admin')|list|length %}
+{% set n_miembro = usuarios|selectattr('rol','eq','miembro')|list|length %}
+{% set n_invitado= usuarios|selectattr('rol','eq','invitado')|list|length %}
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-label">Total usuarios</div>
+    <div class="stat-val stat-val--total">{{ total }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Admins</div>
+    <div class="stat-val stat-val--admin">{{ n_admin }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Miembros</div>
+    <div class="stat-val stat-val--miembro">{{ n_miembro }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Invitados</div>
+    <div class="stat-val stat-val--invitado">{{ n_invitado }}</div>
+  </div>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+  <div class="table-header">
+    <h2>Usuarios registrados</h2>
+    <div class="search-box">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" id="searchInput" placeholder="Buscar usuario…" oninput="filtrar()">
+    </div>
+  </div>
+
+  <table id="userTable">
+    <thead>
+      <tr>
+        <th>Usuario</th>
+        <th class="hide-mobile">Gmail</th>
+        <th>Rol actual</th>
+        <th>Cambiar rol</th>
+        <th>Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for u in usuarios %}
+    <tr data-name="{{ u.nombre|lower }} {{ u.usuario|lower }}">
+      <td>
+        <div class="user-cell">
+          <div class="u-avatar">{{ u.nombre[0]|upper }}</div>
+          <div>
+            <div class="u-name">{{ u.nombre }}</div>
+            <div class="u-sub">@{{ u.usuario }}</div>
+          </div>
+        </div>
+      </td>
+      <td class="hide-mobile" style="color:var(--text2);font-size:12px">{{ u.gmail }}</td>
+      <td>
+        {% if u.rol == 'admin' %}
+          <span class="badge badge--admin">🔴 Admin</span>
+        {% elif u.rol == 'miembro' %}
+          <span class="badge badge--miembro">🟢 Miembro</span>
+        {% elif u.rol == 'baneado' %}
+          <span class="badge badge--baneado">⛔ Baneado</span>
+        {% else %}
+          <span class="badge badge--invitado">🟡 Invitado</span>
+        {% endif %}
+      </td>
+      <td>
+        <select class="rol-select" id="sel-{{ u.id }}">
+          <option value="invitado" {% if u.rol=='invitado' %}selected{% endif %}>👤 Invitado</option>
+          <option value="miembro"  {% if u.rol=='miembro'  %}selected{% endif %}>🏅 Miembro</option>
+          <option value="admin"    {% if u.rol=='admin'    %}selected{% endif %}>👑 Admin</option>
+        </select>
+      </td>
+      <td>
+        <div class="actions">
+          <button class="act-btn act-btn--save" onclick="cambiarRol({{ u.id }})">
+            <span class="material-symbols-outlined">save</span> Guardar
+          </button>
+          {% if u.rol == 'baneado' %}
+          <button class="act-btn act-btn--unban" onclick="banear({{ u.id }}, 'unban')">
+            <span class="material-symbols-outlined">lock_open</span> Desbanear
+          </button>
+          {% else %}
+          <button class="act-btn act-btn--ban" onclick="banear({{ u.id }}, 'ban')">
+            <span class="material-symbols-outlined">block</span> Banear
+          </button>
+          {% endif %}
+          <button class="act-btn act-btn--del" onclick="eliminar({{ u.id }}, '{{ u.nombre }}')">
+            <span class="material-symbols-outlined">delete</span>
+          </button>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+
+<!-- ── Sección Mundial: solicitudes de pago ─────────────────────────── -->
+<style>
+  .mundial-section { padding: 0 24px 40px; }
+  .mundial-section h2 { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .mundial-badge { background: rgba(245,197,24,.12); border: 1px solid rgba(245,197,24,.3); color: #f5c518;
+                   border-radius: 20px; font-size: 11px; font-weight: 700; padding: 2px 8px; }
+  .mund-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+               padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
+               gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+  .mund-info { display: flex; flex-direction: column; gap: 3px; }
+  .mund-name { font-weight: 700; font-size: 14px; }
+  .mund-user { font-size: 12px; color: var(--text2); }
+  .mund-code { font-size: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);
+               border-radius: 6px; padding: 3px 8px; font-family: monospace; color: #f5c518; margin-top: 2px; }
+  .mund-actions { display: flex; gap: 8px; }
+  .mund-estado-rechazado { font-size: 11px; color: #ef4444; font-weight: 700; }
+  .mund-empty { color: var(--text3); font-size: 13px; padding: 20px 0; }
+</style>
+
+<div class="mundial-section">
+  <h2>
+    <span class="material-symbols-outlined" style="font-size:18px">sports_soccer</span>
+    Verificación de pagos — Mundial
+    <span class="mundial-badge" id="mund-count">Cargando…</span>
+  </h2>
+  <div id="mund-list"><div class="mund-empty">Cargando solicitudes…</div></div>
+</div>
+
+<script>
+(async function() {
+  const list = document.getElementById('mund-list');
+  const countEl = document.getElementById('mund-count');
+  
+  async function cargarSolicitudes() {
+    try {
+      const r = await fetch('/admin/mundial_solicitudes');
+      const solicitudes = await r.json();
+      countEl.textContent = solicitudes.length + ' pendiente' + (solicitudes.length !== 1 ? 's' : '');
+      
+      if (solicitudes.length === 0) {
+        list.innerHTML = '<div class="mund-empty">✅ No hay solicitudes pendientes.</div>';
+        return;
+      }
+      
+      list.innerHTML = solicitudes.map(s => {
+        const estado = s.mundial_pagado || '';
+        const esPendiente = estado.startsWith('pendiente');
+        const codigo = esPendiente ? estado.replace('pendiente:', '') : '—';
+        const esRechazado = estado === 'rechazado';
+        return `
+          <div class="mund-card" id="mund-row-${s.id}">
+            <div class="mund-info">
+              <span class="mund-name">${s.nombre}</span>
+              <span class="mund-user">@${s.usuario} · ${s.gmail || ''}</span>
+              ${esPendiente ? `<span class="mund-code">Código: ${codigo}</span>` : ''}
+              ${esRechazado ? `<span class="mund-estado-rechazado">⛔ Rechazado anteriormente</span>` : ''}
+            </div>
+            <div class="mund-actions">
+              <button class="act-btn act-btn--save" onclick="verificarMundial(${s.id}, 'aprobar')">
+                <span class="material-symbols-outlined">check_circle</span> Aprobar
+              </button>
+              <button class="act-btn act-btn--del" onclick="verificarMundial(${s.id}, 'rechazar')">
+                <span class="material-symbols-outlined">cancel</span> Rechazar
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    } catch(e) {
+      list.innerHTML = '<div class="mund-empty">Error al cargar solicitudes.</div>';
+    }
+  }
+  
+  window.verificarMundial = async function(uid, accion) {
+    const fd = new FormData();
+    fd.append('uid', uid);
+    fd.append('accion', accion);
+    const r = await fetch('/admin/mundial_verificar', { method: 'POST', body: fd });
+    const d = await r.json();
+    showToast(d.msg, d.ok);
+    if (d.ok) {
+      const row = document.getElementById('mund-row-' + uid);
+      if (row) { row.style.opacity = '0'; row.style.transition = 'opacity .3s'; setTimeout(() => row.remove(), 300); }
+      setTimeout(cargarSolicitudes, 400);
+    }
+  };
+  
+  cargarSolicitudes();
+})();
+</script>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg, ok=true) {
+  const t = document.getElementById('toast');
+  t.textContent = (ok ? '✅ ' : '❌ ') + msg;
+  t.className = 'toast show ' + (ok ? 'toast--ok' : 'toast--err');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+async function post(url, data) {
+  const fd = new FormData();
+  Object.entries(data).forEach(([k,v]) => fd.append(k, v));
+  const r = await fetch(url, { method: 'POST', body: fd });
+  return r.json();
+}
+
+async function cambiarRol(uid) {
+  const rol = document.getElementById('sel-' + uid).value;
+  const r = await post('/admin/cambiar_rol', { uid, rol });
+  showToast(r.msg, r.ok);
+  if (r.ok) setTimeout(() => location.reload(), 1200);
+}
+
+async function banear(uid, accion) {
+  const r = await post('/admin/banear', { uid, accion });
+  showToast(accion === 'ban' ? 'Usuario baneado' : 'Usuario desbaneado', r.ok);
+  if (r.ok) setTimeout(() => location.reload(), 1200);
+}
+
+async function eliminar(uid, nombre) {
+  if (!confirm(`¿Eliminar a ${nombre}? Esta acción no se puede deshacer.`)) return;
+  const r = await post('/admin/eliminar', { uid });
+  showToast('Usuario eliminado', r.ok);
+  if (r.ok) setTimeout(() => location.reload(), 1200);
+}
+
+function filtrar() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('#userTable tbody tr').forEach(tr => {
+    tr.style.display = tr.dataset.name.includes(q) ? '' : 'none';
+  });
+}
+</script>
+
+<!-- ══════════════════════════════════════════════
+     CONTROL DE FASES DE PRONÓSTICOS
+════════════════════════════════════════════════ -->
+<style>
+  /* ── Control de Fases ──────────────────────────────────────────────────── */
+  .fase-ctrl-section { padding: 0 24px 56px; }
+  .fase-ctrl-section h2 { font-size: 15px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .fase-ctrl-subtitle { font-size: 12px; color: var(--text3); margin-bottom: 20px; }
+  .fase-ctrl-list { display: flex; flex-direction: column; gap: 10px; }
+
+  /* Tarjeta principal de cada fase */
+  .fase-card {
+    background: var(--surface1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .fase-card.locked   { border-color: rgba(239,68,68,.35); }
+  .fase-card.unlocked { border-color: rgba(34,197,94,.35); }
+
+  /* Fila superior (header) */
+  .fase-card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px; gap: 12px; cursor: pointer; user-select: none;
+  }
+  .fase-card-left { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; }
+  .fase-icon {
+    width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .fase-icon.locked   { background: rgba(239,68,68,.12); color: #ef4444; }
+  .fase-icon.unlocked { background: rgba(34,197,94,.12); color: #22c55e; }
+  .fase-meta { min-width: 0; }
+  .fase-label { font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .fase-status { font-size: 11px; margin-top: 2px; }
+  .fase-status.locked   { color: #ef4444; }
+  .fase-status.unlocked { color: #22c55e; }
+
+  /* Botón "Ver partidos" */
+  .fase-preview-btn {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 600; color: var(--text2);
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08);
+    border-radius: 7px; padding: 5px 10px; cursor: pointer;
+    transition: background .15s, color .15s; white-space: nowrap; flex-shrink: 0;
+  }
+  .fase-preview-btn:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .fase-preview-btn .material-symbols-outlined { font-size: 14px; transition: transform .2s; }
+  .fase-preview-btn.open .material-symbols-outlined { transform: rotate(180deg); }
+
+  /* Toggle switch */
+  .toggle-wrap { display: flex; align-items: center; flex-shrink: 0; }
+  .toggle-input { display: none; }
+  .toggle-label {
+    width: 46px; height: 26px; background: rgba(239,68,68,.3);
+    border-radius: 13px; cursor: pointer; position: relative;
+    transition: background .25s; border: 1px solid rgba(239,68,68,.4);
+  }
+  .toggle-label::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #ef4444; transition: transform .25s, background .25s;
+  }
+  .toggle-input:checked + .toggle-label { background: rgba(34,197,94,.25); border-color: rgba(34,197,94,.4); }
+  .toggle-input:checked + .toggle-label::after { transform: translateX(20px); background: #22c55e; }
+
+  /* Panel expandible de partidos */
+  .fase-partidos-panel {
+    display: none; border-top: 1px solid rgba(255,255,255,.06);
+    padding: 16px 18px; background: rgba(0,0,0,.15);
+  }
+  .fase-partidos-panel.open { display: block; }
+  .fase-partidos-loading { color: var(--text3); font-size: 12px; padding: 8px 0; }
+
+  /* Tabla de cruces */
+  .fase-match-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .fase-match-table th {
+    text-align: left; color: var(--text3); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .04em;
+    padding: 0 8px 8px; border-bottom: 1px solid rgba(255,255,255,.07);
+  }
+  .fase-match-table td { padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.04); vertical-align: middle; }
+  .fase-match-table tr:last-child td { border-bottom: none; }
+  .fase-match-row:hover td { background: rgba(255,255,255,.03); }
+  .fase-team { display: flex; align-items: center; gap: 6px; }
+  .fase-team-name { font-weight: 600; color: rgba(255,255,255,.88); }
+  .fase-vs { color: var(--text3); font-size: 10px; font-weight: 700; padding: 0 4px; }
+  .fase-slot { color: var(--text3); font-style: italic; font-size: 11px; }
+  .btn-reset-partido {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10px; font-weight: 600; padding: 3px 7px;
+    border-radius: 6px; border: 1px solid rgba(239,68,68,.4);
+    color: var(--red, #ef4444); background: transparent;
+    cursor: pointer; transition: background .15s;
+    white-space: nowrap;
+  }
+  .btn-reset-partido:hover { background: rgba(239,68,68,.12); }
+  .btn-reset-partido .material-symbols-outlined { font-size: 12px; }
+  .fase-result { font-family: monospace; font-size: 12px; font-weight: 700;
+    background: rgba(245,197,24,.1); border: 1px solid rgba(245,197,24,.25);
+    border-radius: 5px; padding: 2px 7px; color: #f5c518; white-space: nowrap; }
+  .fase-result-pending { color: var(--text3); font-size: 11px; }
+  .fase-match-id { color: var(--text3); font-size: 10px; font-family: monospace; }
+  .fase-grupo-tag { display: inline-block; background: rgba(255,255,255,.07);
+    border-radius: 4px; padding: 1px 5px; font-size: 10px; color: var(--text2); margin-right: 4px; }
+</style>
+
+<div class="fase-ctrl-section">
+  <h2>
+    <span class="material-symbols-outlined" style="font-size:18px">lock</span>
+    Control de Fases de Pronósticos
+  </h2>
+  <p class="fase-ctrl-subtitle">Verifica los cruces de cada fase antes de desbloquear. Si una fase está bloqueada, los usuarios no pueden guardar pronósticos en ella.</p>
+  <div class="fase-ctrl-list" id="fase-ctrl-list">
+    <div style="color:var(--text3);font-size:13px;padding:12px 0;">Cargando fases…</div>
+  </div>
+</div>
+
+<script>
+(async function() {
+  const FASES = [
+    { key: 'grupos',  label: 'Fase de Grupos',   eliKey: null },
+    { key: 'r16',     label: '16avos de Final',   eliKey: 'Dieciseisavos' },
+    { key: 'octavos', label: 'Octavos de Final',  eliKey: 'Octavos' },
+    { key: 'cuartos', label: 'Cuartos de Final',  eliKey: 'Cuartos' },
+    { key: 'semis',   label: 'Semifinales',        eliKey: 'Semifinales' },
+    { key: 'final',   label: 'Final',              eliKey: 'Final' },
+  ];
+
+  const list = document.getElementById('fase-ctrl-list');
+
+  // Cache de datos
+  let _mundialData = null;
+  let _eliData     = null;
+  let _openPanels  = new Set();
+
+  async function fetchDatos() {
+    try {
+      const [r1, r2] = await Promise.all([
+        fetch('/api/mundial_datos'),
+        fetch('/api/eliminacion_datos'),
+      ]);
+      if (r1.ok) _mundialData = await r1.json();
+      if (r2.ok) _eliData     = await r2.json();
+    } catch(e) { /* silencioso */ }
+  }
+
+  async function cargarFases() {
+    try {
+      await fetchDatos();
+      const r = await fetch('/admin/fases_lock');
+      const lockData = await r.json();
+      renderFases(lockData);
+    } catch(e) {
+      list.innerHTML = '<div style="color:var(--text3);font-size:13px;">Error al cargar fases.</div>';
+    }
+  }
+
+  function renderFases(lockData) {
+    list.innerHTML = FASES.map(f => {
+      const bloqueada  = lockData[f.key] !== false;
+      const cls        = bloqueada ? 'locked' : 'unlocked';
+      const iconName   = bloqueada ? 'lock' : 'lock_open';
+      const statusTxt  = bloqueada ? 'Bloqueada' : 'Habilitada';
+      const panelOpen  = _openPanels.has(f.key) ? 'open' : '';
+      const btnOpen    = _openPanels.has(f.key) ? 'open' : '';
+      return `
+        <div class="fase-card ${cls}" id="fase-card-${f.key}">
+          <div class="fase-card-header" onclick="togglePanel('${f.key}')">
+            <div class="fase-card-left">
+              <div class="fase-icon ${cls}" id="fase-icon-${f.key}">
+                <span class="material-symbols-outlined" style="font-size:17px" id="fase-iconname-${f.key}">${iconName}</span>
+              </div>
+              <div class="fase-meta">
+                <div class="fase-label">${f.label}</div>
+                <div class="fase-status ${cls}" id="fase-status-${f.key}">${statusTxt}</div>
+              </div>
+            </div>
+            <button class="fase-preview-btn ${btnOpen}" id="fase-preview-btn-${f.key}" onclick="event.stopPropagation();togglePanel('${f.key}')">
+              <span class="material-symbols-outlined">expand_more</span>
+              Ver partidos
+            </button>
+            <div class="toggle-wrap" onclick="event.stopPropagation()">
+              <input type="checkbox" class="toggle-input" id="toggle-${f.key}"
+                ${bloqueada ? '' : 'checked'}
+                onchange="toggleFase('${f.key}', this.checked)">
+              <label class="toggle-label" for="toggle-${f.key}"></label>
+            </div>
+          </div>
+          <div class="fase-partidos-panel ${panelOpen}" id="fase-panel-${f.key}">
+            <div class="fase-partidos-loading">Cargando partidos…</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    // Re-renderizar paneles abiertos
+    _openPanels.forEach(key => {
+      const fase = FASES.find(f => f.key === key);
+      if (fase) renderPanel(fase);
+    });
+  }
+
+  window.togglePanel = function(key) {
+    const panel  = document.getElementById(`fase-panel-${key}`);
+    const btn    = document.getElementById(`fase-preview-btn-${key}`);
+    if (!panel) return;
+    const isOpen = panel.classList.contains('open');
+    if (isOpen) {
+      panel.classList.remove('open');
+      btn && btn.classList.remove('open');
+      _openPanels.delete(key);
+    } else {
+      panel.classList.add('open');
+      btn && btn.classList.add('open');
+      _openPanels.add(key);
+      const fase = FASES.find(f => f.key === key);
+      if (fase) renderPanel(fase);
+    }
+  };
+
+  function renderPanel(fase) {
+    const panel = document.getElementById(`fase-panel-${fase.key}`);
+    if (!panel || !panel.classList.contains('open')) return;
+
+    if (fase.key === 'grupos') {
+      renderPanelGrupos(panel);
+    } else {
+      renderPanelEli(panel, fase);
+    }
+  }
+
+  function _flagImg(cod) {
+    if (!cod || cod === 'xx') return '';
+    return `<span class="fi fi-${cod} fis" style="width:18px;height:14px;border-radius:3px;flex-shrink:0"></span>`;
+  }
+
+  function renderPanelGrupos(panel) {
+    if (!_mundialData) { panel.innerHTML = '<div class="fase-partidos-loading">Sin datos aún.</div>'; return; }
+    const partidos = _mundialData.partidos || [];
+    if (!partidos.length) { panel.innerHTML = '<div class="fase-partidos-loading">No hay partidos cargados.</div>'; return; }
+
+    // Agrupar por grupo
+    const grupos = {};
+    partidos.forEach(p => {
+      if (!grupos[p.grupo]) grupos[p.grupo] = [];
+      grupos[p.grupo].push(p);
+    });
+
+    const totalPartidos = partidos.length;
+    const jugados = partidos.filter(p => p.bloqueado && p.goles_local !== null).length;
+
+    let html = `<div style="display:flex;gap:16px;margin-bottom:14px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--text3)"><strong style="color:rgba(255,255,255,.75)">${totalPartidos}</strong> partidos totales</span>
+      <span style="font-size:11px;color:var(--text3)"><strong style="color:#22c55e">${jugados}</strong> jugados</span>
+      <span style="font-size:11px;color:var(--text3)"><strong style="color:rgba(255,255,255,.5)">${totalPartidos - jugados}</strong> pendientes</span>
+    </div>`;
+
+    Object.entries(grupos).forEach(([letra, ps]) => {
+      html += `<div style="margin-bottom:14px">
+        <div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Grupo ${letra}</div>
+        <table class="fase-match-table">
+          <thead><tr>
+            <th>#</th><th>Local</th><th style="text-align:center">VS</th><th>Visitante</th><th style="text-align:right">Resultado</th><th style="text-align:center">Acción</th>
+          </tr></thead>
+          <tbody>
+          ${ps.map(p => {
+            const jugado = p.bloqueado && p.goles_local !== null;
+            const result = jugado
+              ? `<span class="fase-result">${p.goles_local} – ${p.goles_visitante}</span>`
+              : `<span class="fase-result-pending">Pendiente</span>`;
+            const accionBtn = jugado
+              ? `<button class="btn-reset-partido" onclick="resetarPartido(${p.id}, 'grupos')" title="Borrar resultado y desbloquear este partido">
+                   <span class="material-symbols-outlined">restart_alt</span> Resetear
+                 </button>`
+              : `<span style="color:var(--text3);font-size:10px">—</span>`;
+            return `<tr class="fase-match-row">
+              <td class="fase-match-id">${p.id}</td>
+              <td><div class="fase-team">${_flagImg(p.codigo_local)}<span class="fase-team-name">${p.local}</span></div></td>
+              <td style="text-align:center"><span class="fase-vs">VS</span></td>
+              <td><div class="fase-team">${_flagImg(p.codigo_visitante)}<span class="fase-team-name">${p.visitante}</span></div></td>
+              <td style="text-align:right">${result}</td>
+              <td style="text-align:center">${accionBtn}</td>
+            </tr>`;
+          }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    });
+
+    panel.innerHTML = html;
+  }
+
+  function renderPanelEli(panel, fase) {
+    const partidos = (_eliData && _eliData.partidos) || [];
+    const ps = partidos.filter(p => p.fase === fase.eliKey ||
+      // "Final" incluye también "Tercer puesto" para que admin vea todo
+      (fase.key === 'final' && (p.fase === 'Final' || p.fase === 'Tercer puesto')));
+
+    if (!ps.length) {
+      panel.innerHTML = `<div class="fase-partidos-loading">Partidos aún no disponibles para esta fase.</div>`;
+      return;
+    }
+
+    const totalPs  = ps.length;
+    const conEquipos = ps.filter(p => p.eq_local && p.eq_visit).length;
+    const jugados  = ps.filter(p => p.bloqueado && p.goles_local !== null).length;
+
+    let html = `<div style="display:flex;gap:16px;margin-bottom:14px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--text3)"><strong style="color:rgba(255,255,255,.75)">${totalPs}</strong> partidos</span>
+      <span style="font-size:11px;color:var(--text3)"><strong style="color:${conEquipos===totalPs?'#22c55e':'#f5c518'}">${conEquipos}/${totalPs}</strong> con equipos asignados</span>
+      <span style="font-size:11px;color:var(--text3)"><strong style="color:#22c55e">${jugados}</strong> jugados</span>
+    </div>`;
+
+    html += `<table class="fase-match-table">
+      <thead><tr>
+        <th>#</th><th>Local</th><th style="text-align:center">VS</th><th>Visitante</th><th style="text-align:right">Resultado</th><th style="text-align:center">Acción</th>
+      </tr></thead>
+      <tbody>
+      ${ps.map(p => {
+        const localTxt = p.eq_local
+          ? `<div class="fase-team">${_flagImg(p.cod_local)}<span class="fase-team-name">${p.eq_local}</span></div>`
+          : `<span class="fase-slot">${p.slot_local || '?'}</span>`;
+        const visitTxt = p.eq_visit
+          ? `<div class="fase-team">${_flagImg(p.cod_visit)}<span class="fase-team-name">${p.eq_visit}</span></div>`
+          : `<span class="fase-slot">${p.slot_visit || '?'}</span>`;
+        const jugado = p.bloqueado && p.goles_local !== null;
+        let resultHtml;
+        if (jugado) {
+          const penInfo = p.penales_ganador ? ` <span style="font-size:10px;color:var(--text3)">(Pen: ${p.penales_ganador})</span>` : '';
+          resultHtml = `<span class="fase-result">${p.goles_local} – ${p.goles_visit}</span>${penInfo}`;
+        } else if (p.eq_local && p.eq_visit) {
+          resultHtml = `<span class="fase-result-pending">Sin resultado</span>`;
+        } else {
+          resultHtml = `<span class="fase-result-pending" style="color:rgba(239,68,68,.6)">Sin equipos</span>`;
+        }
+        const accionBtn = jugado
+          ? `<button class="btn-reset-partido" onclick="resetarPartido(${p.id}, 'eli')" title="Borrar resultado y desbloquear este partido">
+               <span class="material-symbols-outlined">restart_alt</span> Resetear
+             </button>`
+          : `<span style="color:var(--text3);font-size:10px">—</span>`;
+        return `<tr class="fase-match-row">
+          <td class="fase-match-id">${p.id}</td>
+          <td>${localTxt}</td>
+          <td style="text-align:center"><span class="fase-vs">VS</span></td>
+          <td>${visitTxt}</td>
+          <td style="text-align:right">${resultHtml}</td>
+          <td style="text-align:center">${accionBtn}</td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table>`;
+
+    panel.innerHTML = html;
+  }
+
+  window.toggleFase = async function(fase, habilitada) {
+    const estado = habilitada ? '0' : '1';
+    const r = await post('/admin/fases_lock', { fase, estado });
+    if (r.ok) {
+      const bloqueada  = estado === '1';
+      const cls        = bloqueada ? 'locked' : 'unlocked';
+      const iconName   = bloqueada ? 'lock' : 'lock_open';
+      const statusTxt  = bloqueada ? 'Bloqueada' : 'Habilitada';
+      const card       = document.getElementById(`fase-card-${fase}`);
+      const status     = document.getElementById(`fase-status-${fase}`);
+      const iconEl     = document.getElementById(`fase-icon-${fase}`);
+      const iconSpan   = document.getElementById(`fase-iconname-${fase}`);
+      card.className      = `fase-card ${cls}`;
+      iconEl.className    = `fase-icon ${cls}`;
+      iconSpan.textContent = iconName;
+      status.className    = `fase-status ${cls}`;
+      status.textContent  = statusTxt;
+      showToast(r.msg, true);
+    } else {
+      showToast(r.msg || 'Error', false);
+      document.getElementById(`toggle-${fase}`).checked = !habilitada;
+    }
+  };
+
+  window.resetarPartido = async function(partidoId, tipo) {
+    if (!confirm(`¿Resetear el partido #${partidoId}?\n\nEsto borrará el resultado, desbloqueará el partido y pondrá los puntos de pronósticos a 0.`)) return;
+    try {
+      const fd = new FormData();
+      fd.append('partido_id', partidoId);
+      const r = await fetch('/admin_desbloquear', { method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd });
+      const data = await r.json();
+      if (data.ok) {
+        showToast(`✅ Partido #${partidoId} reseteado correctamente`, true);
+        // Refrescar datos y re-renderizar
+        await fetchDatos();
+        const lockR = await fetch('/admin/fases_lock');
+        const lockData = await lockR.json();
+        renderFases(lockData);
+        // Reabrir los paneles que estaban abiertos
+        _openPanels.forEach(key => {
+          const panel = document.getElementById(`fase-panel-${key}`);
+          if (panel) {
+            panel.classList.add('open');
+            const fase = FASES.find(f => f.key === key);
+            if (fase) renderPanel(fase);
+          }
+        });
+      } else {
+        showToast(data.msg || 'Error al resetear', false);
+      }
+    } catch(e) {
+      showToast('Error de conexión', false);
+    }
+  };
+
+  cargarFases();
+})();
+</script>
+</body>
+</html>

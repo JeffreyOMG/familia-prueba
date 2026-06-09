@@ -1,0 +1,1362 @@
+{# ══════════════════════════════════════════════════════
+   VISTA DE PERFIL DE USUARIO — Family App
+   Se activa desde posts, comentarios, buscador, panel de usuarios
+   NO es modal · NO tiene entrada en sidebar/menú
+   El botón Volver regresa a la sección de origen
+══════════════════════════════════════════════════════ #}
+
+<section class="section" id="sec-ver-perfil">
+
+  <!-- HEADER ACCIONES -->
+  <div class="vp-topbar">
+    <button class="vp-back-btn" id="vp-back-btn" onclick="cerrarVerPerfil()">
+      <span class="material-symbols-outlined">arrow_back</span>
+      <span class="vp-back-label">Volver</span>
+    </button>
+  </div>
+
+  <!-- CONTENIDO DINÁMICO (rellenado por JS) -->
+  <div id="vp-contenido">
+
+    <!-- SKELETON LOADER -->
+    <div id="vp-skeleton">
+      <div class="vp-banner-skeleton skeleton-anim"></div>
+      <div class="vp-body-skeleton">
+        <div class="vp-avatar-skeleton skeleton-anim"></div>
+        <div class="vp-info-skeleton">
+          <div class="skel-line w60 skeleton-anim"></div>
+          <div class="skel-line w40 skeleton-anim"></div>
+          <div class="skel-line w80 skeleton-anim" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PERFIL REAL (oculto hasta cargar) -->
+    <div id="vp-perfil" style="display:none;">
+
+      <!-- BANNER -->
+      <div class="vp-banner" id="vp-banner"></div>
+
+      <!-- AVATAR + INFO PRINCIPAL -->
+      <div class="vp-header-card content-card">
+        <div class="vp-avatar-wrap">
+          <img id="vp-foto" class="vp-avatar-img" src="" alt="" style="display:none;">
+          <div id="vp-letra" class="user-avatar vp-avatar-letter"></div>
+        </div>
+        <div class="vp-info-wrap">
+          <div class="vp-nombre-row">
+            <h2 id="vp-nombre" class="vp-nombre"></h2>
+            <span id="vp-rol-badge" class="vp-rol-badge"></span>
+          </div>
+          <p id="vp-usuario" class="vp-usuario-text"></p>
+          <p id="vp-bio" class="vp-bio"></p>
+          <p id="vp-fecha" class="vp-fecha">
+            <span class="material-symbols-outlined">calendar_today</span>
+            <span id="vp-fecha-txt"></span>
+          </p>
+        </div>
+      </div>
+
+      <!-- ESTADÍSTICAS -->
+      <div id="vp-stats" class="vp-stats-grid"></div>
+
+      <!-- FASE 3.2: Botón Seguir / Siguiendo (solo para perfiles ajenos) -->
+      <div id="vp-follow-wrap" style="display:none;" class="vp-follow-wrap">
+        <button id="vp-follow-btn" class="vp-follow-btn" onclick="vpToggleSeguir()">
+          <span class="material-symbols-outlined" id="vp-follow-icon">person_add</span>
+          <span id="vp-follow-label">Seguir</span>
+        </button>
+      </div>
+
+      <!-- PESTAÑAS DE CONTENIDO -->
+      <div class="vp-tabs-wrap">
+        <div class="vp-tabs-nav" role="tablist">
+          <button class="vp-tab-btn active" data-tab="publicaciones" onclick="vpCambiarTab(this,'publicaciones')">
+            <span class="material-symbols-outlined">grid_on</span>
+            <span class="vp-tab-label">Publicaciones</span>
+          </button>
+          <button class="vp-tab-btn" data-tab="mundial" onclick="vpCambiarTab(this,'mundial')">
+            <span class="material-symbols-outlined">sports_soccer</span>
+            <span class="vp-tab-label">Mundial</span>
+          </button>
+          <button class="vp-tab-btn" data-tab="galeria" onclick="vpCambiarTab(this,'galeria')">
+            <span class="material-symbols-outlined">photo_library</span>
+            <span class="vp-tab-label">Galería</span>
+          </button>
+          <button class="vp-tab-btn" data-tab="seguidores" onclick="vpCambiarTab(this,'seguidores')">
+            <span class="material-symbols-outlined">group</span>
+            <span class="vp-tab-label">Seguidores</span>
+          </button>
+          <button class="vp-tab-btn" data-tab="siguiendo" onclick="vpCambiarTab(this,'siguiendo')">
+            <span class="material-symbols-outlined">person_check</span>
+            <span class="vp-tab-label">Siguiendo</span>
+          </button>
+        </div>
+
+        <!-- TAB: PUBLICACIONES -->
+        <div class="vp-tab-panel active" id="vp-tab-publicaciones">
+          <div id="vp-posts-lista" class="vp-posts-lista">
+            <div class="vp-tab-loading">
+              <span class="material-symbols-outlined vp-spin">progress_activity</span>
+              Cargando publicaciones…
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: MUNDIAL -->
+        <div class="vp-tab-panel" id="vp-tab-mundial">
+          <div id="vp-mundial-contenido" class="vp-mundial-contenido">
+            <div class="vp-tab-loading">
+              <span class="material-symbols-outlined vp-spin">progress_activity</span>
+              Cargando pronósticos…
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: GALERÍA -->
+        <div class="vp-tab-panel" id="vp-tab-galeria">
+          <div id="vp-galeria-grid" class="vp-galeria-grid">
+            <div class="vp-tab-loading">
+              <span class="material-symbols-outlined vp-spin">progress_activity</span>
+              Cargando galería…
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: SEGUIDORES -->
+        <div class="vp-tab-panel" id="vp-tab-seguidores">
+          <div class="vp-social-panel">
+            <div class="vp-social-search-wrap">
+              <span class="material-symbols-outlined vp-social-search-icon">search</span>
+              <input type="text" id="vp-search-seguidores" class="vp-social-search"
+                     placeholder="Buscar seguidores…"
+                     oninput="vpFiltrarSocial('seguidores')">
+            </div>
+            <div id="vp-lista-seguidores" class="vp-social-lista">
+              <div class="vp-tab-loading">
+                <span class="material-symbols-outlined vp-spin">progress_activity</span>
+                Cargando seguidores…
+              </div>
+            </div>
+            <div id="vp-mas-seguidores" class="vp-load-more-wrap" style="display:none;">
+              <button class="vp-load-more-btn" onclick="vpMostrarMas('seguidores')">
+                <span class="material-symbols-outlined">expand_more</span>
+                Ver más
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: SIGUIENDO -->
+        <div class="vp-tab-panel" id="vp-tab-siguiendo">
+          <div class="vp-social-panel">
+            <div class="vp-social-search-wrap">
+              <span class="material-symbols-outlined vp-social-search-icon">search</span>
+              <input type="text" id="vp-search-siguiendo" class="vp-social-search"
+                     placeholder="Buscar siguiendo…"
+                     oninput="vpFiltrarSocial('siguiendo')">
+            </div>
+            <div id="vp-lista-siguiendo" class="vp-social-lista">
+              <div class="vp-tab-loading">
+                <span class="material-symbols-outlined vp-spin">progress_activity</span>
+                Cargando siguiendo…
+              </div>
+            </div>
+            <div id="vp-mas-siguiendo" class="vp-load-more-wrap" style="display:none;">
+              <button class="vp-load-more-btn" onclick="vpMostrarMas('siguiendo')">
+                <span class="material-symbols-outlined">expand_more</span>
+                Ver más
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ERROR STATE -->
+    <div id="vp-error" style="display:none;" class="vp-error-state">
+      <span class="material-symbols-outlined">person_off</span>
+      <p>No se pudo cargar este perfil.</p>
+    </div>
+
+  </div>
+
+</section>
+
+<style>
+/* ── VER PERFIL — estilos completos ─────────────────── */
+
+/* Evitar efecto de escala/jump al abrir: el contenedor siempre ocupa espacio */
+#sec-ver-perfil {
+  min-height: 100vh;
+}
+#vp-contenido {
+  min-height: 600px;
+}
+
+/* Topbar con botón volver */
+.vp-topbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0;
+  padding-bottom: 12px;
+}
+
+.vp-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px 8px 10px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: 40px;
+  cursor: pointer;
+  font-size: .88rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--text);
+  transition: background .15s, transform .1s, box-shadow .15s;
+}
+
+.vp-back-btn:hover {
+  background: var(--bg2);
+  box-shadow: 0 2px 8px rgba(0,0,0,.07);
+}
+
+.vp-back-btn:active { transform: scale(.97); }
+
+.vp-back-btn .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--accent);
+}
+
+/* Banner */
+.vp-banner {
+  width: 100%;
+  height: 160px;
+  border-radius: var(--r2);
+  background: linear-gradient(135deg, var(--accent) 0%, #a855f7 60%, #3b82f6 100%);
+  margin-bottom: -50px;
+  position: relative;
+  overflow: hidden;
+}
+
+.vp-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(255,255,255,.15) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(255,255,255,.12) 0%, transparent 50%);
+}
+
+.vp-banner::after {
+  content: '';
+  position: absolute;
+  bottom: -20px; left: -20px; right: -20px;
+  height: 80px;
+  background: inherit;
+  filter: blur(20px);
+  opacity: .3;
+}
+
+/* Header card */
+.vp-header-card {
+  padding: 60px 20px 20px !important;
+  position: relative;
+  margin-top: 0;
+}
+
+/* Avatar */
+.vp-avatar-wrap {
+  position: absolute;
+  top: -44px;
+  left: 20px;
+}
+
+.vp-avatar-img {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid var(--card);
+  box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  display: block;
+}
+
+.vp-avatar-letter {
+  width: 88px;
+  height: 88px;
+  font-size: 36px;
+  border-radius: 50%;
+  border: 4px solid var(--card);
+  box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Info */
+.vp-info-wrap { padding-top: 4px; }
+
+.vp-nombre-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.vp-nombre {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.vp-rol-badge {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+
+.vp-rol-badge.admin {
+  background: rgba(239,68,68,.12);
+  color: #ef4444;
+}
+
+.vp-rol-badge.miembro {
+  background: rgba(34,197,94,.12);
+  color: #16a34a;
+}
+
+.vp-rol-badge.invitado {
+  background: rgba(250,204,21,.15);
+  color: #b45309;
+}
+
+.vp-usuario-text {
+  font-size: .88rem;
+  color: var(--text2);
+  margin: 0 0 8px;
+}
+
+.vp-bio {
+  font-size: .9rem;
+  color: var(--text);
+  line-height: 1.5;
+  margin: 0 0 10px;
+  display: none;
+}
+
+.vp-bio.visible { display: block; }
+
+.vp-fecha {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: .8rem;
+  color: var(--text3);
+  margin: 0;
+}
+
+.vp-fecha .material-symbols-outlined { font-size: 15px; }
+
+/* Stats */
+.vp-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+.vp-stat {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.vp-stat .material-symbols-outlined {
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.vp-stat strong {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.vp-stat span:last-child {
+  font-size: .7rem;
+  color: var(--text3);
+}
+
+/* ── FASE 3.2: Botón Seguir ───────────────────────────────── */
+.vp-follow-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 12px;
+}
+
+.vp-follow-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 28px;
+  border-radius: 40px;
+  border: 2px solid var(--accent);
+  background: var(--accent-gradient, linear-gradient(135deg,#ff6b9d,#ff4d8d,#c9236a));
+  color: #fff;
+  font-family: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .18s, color .18s, transform .1s, box-shadow .18s;
+  box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 30%, transparent);
+  letter-spacing: .01em;
+}
+
+.vp-follow-btn:hover {
+  background: color-mix(in srgb, var(--accent) 85%, #000);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.vp-follow-btn:active { transform: scale(.97); }
+
+.vp-follow-btn.siguiendo {
+  background: transparent;
+  color: var(--accent);
+}
+
+.vp-follow-btn.siguiendo:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.vp-follow-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.vp-follow-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ── FASE 3.3: Listas de Seguidores / Siguiendo ──────── */
+.vp-social-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.vp-social-search-wrap {
+  position: relative;
+  margin-bottom: 14px;
+}
+
+.vp-social-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--text3);
+  pointer-events: none;
+}
+
+.vp-social-search {
+  width: 100%;
+  padding: 9px 14px 9px 36px;
+  border: 1.5px solid var(--border);
+  border-radius: 40px;
+  background: var(--bg2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .88rem;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color .18s, box-shadow .18s;
+}
+
+.vp-social-search:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.vp-social-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Tarjeta de usuario en lista social */
+.vp-social-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background .15s;
+  text-decoration: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+}
+
+.vp-social-item:hover {
+  background: var(--bg2);
+}
+
+.vp-social-item:active {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.vp-social-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid var(--border);
+}
+
+.vp-social-letra {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-gradient, linear-gradient(135deg,#ff6b9d,#ff4d8d,#c9236a));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 2px solid transparent;
+}
+
+.vp-social-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.vp-social-nombre {
+  font-weight: 600;
+  font-size: .9rem;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.vp-social-usuario {
+  font-size: .78rem;
+  color: var(--text3);
+  margin: 1px 0 0;
+}
+
+.vp-social-chevron {
+  font-size: 18px;
+  color: var(--text3);
+  flex-shrink: 0;
+}
+
+/* Estado vacío */
+.vp-social-empty {
+  text-align: center;
+  padding: 32px 20px;
+  color: var(--text3);
+  font-size: .88rem;
+}
+
+.vp-social-empty .material-symbols-outlined {
+  font-size: 40px;
+  display: block;
+  margin-bottom: 8px;
+  color: var(--border);
+}
+
+/* Botón "Ver más" */
+.vp-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding-top: 14px;
+}
+
+.vp-load-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 22px;
+  border-radius: 40px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+
+.vp-load-more-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+/* Separador sutil entre items */
+.vp-social-item + .vp-social-item {
+  border-top: 1px solid var(--border-soft, var(--border));
+}
+
+/* Skeleton */
+.skeleton-anim {
+  background: linear-gradient(90deg, var(--card2) 25%, var(--border-soft) 50%, var(--card2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 8px;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.vp-banner-skeleton {
+  width: 100%;
+  height: 160px;
+  border-radius: var(--r2);
+  margin-bottom: 16px;
+}
+
+#vp-skeleton {
+  min-height: 500px;
+}
+
+.vp-body-skeleton {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 0 4px;
+}
+
+.vp-avatar-skeleton {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.vp-info-skeleton {
+  flex: 1;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.skel-line {
+  height: 14px;
+  border-radius: 7px;
+}
+
+.w60 { width: 60%; }
+.w40 { width: 40%; }
+.w80 { width: 80%; }
+
+/* Error */
+.vp-error-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text3);
+}
+
+.vp-error-state .material-symbols-outlined {
+  font-size: 48px;
+  display: block;
+  margin-bottom: 12px;
+  color: var(--border);
+}
+
+/* Dark mode */
+body.dark-mode .vp-back-btn { background: var(--card); border-color: var(--border); }
+body.dark-mode .vp-back-btn:hover { background: var(--card2); }
+body.dark-mode .vp-stat { background: var(--card); }
+body.dark-mode .vp-avatar-img,
+body.dark-mode .vp-avatar-letter { border-color: var(--bg); }
+
+/* Botón Seguir – correcciones dark mode */
+body.dark-mode .vp-follow-btn {
+  background: var(--accent-gradient, linear-gradient(135deg,#ff6b9d,#ff4d8d,#c9236a));
+  color: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 2px 14px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+body.dark-mode .vp-follow-btn:hover {
+  background: color-mix(in srgb, var(--accent) 80%, #fff);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+body.dark-mode .vp-follow-btn.siguiendo {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+body.dark-mode .vp-follow-btn.siguiendo:hover {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .vp-banner { height: 120px; margin-bottom: -40px; }
+  .vp-header-card { padding: 50px 16px 16px !important; }
+  .vp-avatar-wrap { top: -38px; left: 16px; }
+  .vp-avatar-img, .vp-avatar-letter { width: 76px; height: 76px; font-size: 28px; }
+  .vp-nombre { font-size: 1.1rem; }
+  .vp-stats-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .vp-stat { padding: 12px 6px; }
+  .vp-stat strong { font-size: .95rem; }
+}
+
+@media (max-width: 340px) {
+  .vp-stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── PESTAÑAS PERFIL PÚBLICO ── */
+.vp-tabs-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  margin-top: 4px;
+}
+.vp-tabs-nav {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+}
+.vp-tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 13px 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text3);
+  font-size: .82rem;
+  font-family: inherit;
+  font-weight: 500;
+  border-bottom: 2.5px solid transparent;
+  transition: color .2s, border-color .2s, background .2s;
+}
+.vp-tab-btn .material-symbols-outlined { font-size: 18px; }
+.vp-tab-btn:hover { color: var(--text); background: rgba(0,0,0,.04); }
+.vp-tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: transparent; font-weight: 700; }
+.vp-tab-label { display: none; }
+@media (min-width: 420px) { .vp-tab-label { display: inline; } }
+
+.vp-tab-panel { display: none; padding: 16px; min-height: 120px; }
+.vp-tab-panel.active { display: block; }
+.vp-tab-loading { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--text3); font-size: .88rem; padding: 30px 0; }
+
+/* Posts en perfil público */
+.vp-posts-lista { display: flex; flex-direction: column; gap: 14px; }
+.vp-post-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  transition: border-color .15s;
+}
+.vp-post-card:hover { border-color: var(--accent); }
+.vp-post-card.vp-post-pinned {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent) 4%, var(--bg2));
+}
+.vp-post-pin {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text3);
+  margin-bottom: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.vp-post-pin .material-symbols-outlined {
+  font-size: 13px;
+  color: var(--accent);
+  transform: rotate(45deg);
+}
+.vp-post-fecha { font-size: .75rem; color: var(--text3); margin-bottom: 8px; display: block; }
+.vp-post-texto { font-size: .9rem; color: var(--text); line-height: 1.5; margin: 0 0 10px; }
+.vp-post-img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+.vp-post-acciones { display: flex; gap: 16px; }
+.vp-post-accion { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--text3); }
+.vp-post-accion .material-symbols-outlined { font-size: 16px; }
+
+/* Mundial en perfil público */
+.vp-mundial-resumen { display: flex; align-items: center; gap: 12px; background: var(--bg2); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--border); }
+.vp-mundial-resumen .material-symbols-outlined { font-size: 32px; color: var(--accent); }
+.vp-mundial-resumen-txt strong { font-size: 1.2rem; font-weight: 800; color: var(--text); }
+.vp-mundial-resumen-txt span { font-size: .8rem; color: var(--text3); }
+.vp-pronosticos-lista { display: flex; flex-direction: column; gap: 8px; }
+.vp-prono-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.vp-prono-equip { font-size: .82rem; font-weight: 600; color: var(--text); flex: 1; }
+.vp-prono-equip.visitante { text-align: right; }
+.vp-prono-score { font-size: .95rem; font-weight: 700; color: var(--accent); min-width: 44px; text-align: center; }
+.vp-prono-puntos { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; min-width: 28px; text-align: center; }
+.vp-prono-puntos.p3 { background: rgba(76,175,80,.15); color: #4caf50; }
+.vp-prono-puntos.p1 { background: rgba(255,193,7,.15); color: #ffc107; }
+.vp-prono-puntos.p0 { background: rgba(239,68,68,.1); color: #ef4444; }
+.vp-prono-puntos.pnd { background: rgba(100,100,100,.1); color: var(--text3); }
+.vp-prono-grupo { font-size: .65rem; color: var(--text3); text-transform: uppercase; }
+
+/* Galería en perfil público */
+.vp-galeria-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vp-galeria-item { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--bg2); cursor: pointer; }
+.vp-galeria-item img, .vp-galeria-item video { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.vp-galeria-item:hover img, .vp-galeria-item:hover video { transform: scale(1.05); }
+.vp-galeria-video-badge {
+  position: absolute; bottom: 4px; right: 4px;
+  background: rgba(0,0,0,.55); border-radius: 4px; padding: 2px 5px;
+}
+.vp-galeria-video-badge .material-symbols-outlined { font-size: 14px; color: #fff; }
+
+/* Empty state */
+.vp-empty-tab { text-align: center; padding: 40px 20px; color: var(--text3); }
+.vp-empty-tab .material-symbols-outlined { font-size: 40px; margin-bottom: 8px; display: block; opacity: .4; }
+.vp-empty-tab p { font-size: .88rem; margin: 0; }
+
+/* Spinner */
+@keyframes vp-spin { to { transform: rotate(360deg); } }
+.vp-spin { display: inline-block; animation: vp-spin .8s linear infinite; }
+</style>
+
+<script>
+// ─── VER PERFIL DE USUARIO ───────────────────────────────────────────────────
+
+// Sección desde donde se abrió el perfil (para el botón Volver)
+let _vpOrigenSeccion = 'inicio';
+
+/**
+ * Abre la vista de perfil de un usuario.
+ * @param {string} nombreUsuario  — @usuario (sin @)
+ * @param {string} seccionOrigen  — sección actual desde donde se llama
+ */
+async function verPerfil(nombreUsuario, seccionOrigen) {
+  if (!nombreUsuario) return;
+
+  // Guardar origen para el botón Volver
+  _vpOrigenSeccion = seccionOrigen || localStorage.getItem('seccion') || 'inicio';
+
+  // Navegar a la sección
+  irSeccion('ver-perfil');
+
+  // Mostrar skeleton, ocultar perfil/error
+  const skeleton = document.getElementById('vp-skeleton');
+  const perfilEl = document.getElementById('vp-perfil');
+  const errorEl  = document.getElementById('vp-error');
+  if (skeleton) skeleton.style.display = '';
+  if (perfilEl) perfilEl.style.display = 'none';
+  if (errorEl)  errorEl.style.display  = 'none';
+
+  try {
+    const res  = await fetch(`/api/usuario/${encodeURIComponent(nombreUsuario)}`);
+    const data = await res.json();
+
+    if (!res.ok || !data.ok) throw new Error(data.error || 'Error');
+
+    _renderVerPerfil(data.usuario);
+
+  } catch (err) {
+    if (skeleton) skeleton.style.display = 'none';
+    if (errorEl)  errorEl.style.display  = '';
+  }
+}
+
+function _renderVerPerfil(u) {
+  const skeleton = document.getElementById('vp-skeleton');
+  const perfilEl = document.getElementById('vp-perfil');
+
+  // Banner con color basado en inicial del nombre
+  const bannerColors = [
+    ['#ff4d8d','#a855f7','#3b82f6'],
+    ['#f97316','#eab308','#22c55e'],
+    ['#06b6d4','#3b82f6','#8b5cf6'],
+    ['#ec4899','#f43f5e','#f97316'],
+    ['#10b981','#06b6d4','#3b82f6'],
+  ];
+  const idx = (u.nombre || 'A').charCodeAt(0) % bannerColors.length;
+  const [c1, c2, c3] = bannerColors[idx];
+  const banner = document.getElementById('vp-banner');
+  if (banner) banner.style.background = `linear-gradient(135deg, ${c1} 0%, ${c2} 55%, ${c3} 100%)`;
+
+  // Foto / letra
+  const fotoEl  = document.getElementById('vp-foto');
+  const letraEl = document.getElementById('vp-letra');
+  if (u.foto) {
+    fotoEl.src = u.foto;
+    fotoEl.style.display = '';
+    if (letraEl) letraEl.style.display = 'none';
+  } else {
+    if (fotoEl) fotoEl.style.display = 'none';
+    if (letraEl) {
+      letraEl.textContent = (u.nombre || 'U')[0].toUpperCase();
+      letraEl.style.display = '';
+    }
+  }
+
+  // Nombre
+  const nombreEl = document.getElementById('vp-nombre');
+  if (nombreEl) nombreEl.textContent = u.nombre || '';
+
+  // @usuario
+  const usuarioEl = document.getElementById('vp-usuario');
+  if (usuarioEl) usuarioEl.textContent = '@' + (u.usuario || '');
+
+  // Rol badge
+  const rolEl = document.getElementById('vp-rol-badge');
+  if (rolEl) {
+    const rolLabels = { admin: 'Administrador', miembro: 'Miembro', invitado: 'Invitado' };
+    rolEl.textContent = rolLabels[u.rol] || u.rol || '';
+    rolEl.className = 'vp-rol-badge ' + (u.rol || 'invitado');
+  }
+
+  // Bio
+  const bioEl = document.getElementById('vp-bio');
+  if (bioEl) {
+    if (u.bio && u.bio.trim()) {
+      bioEl.textContent = u.bio;
+      bioEl.classList.add('visible');
+    } else {
+      bioEl.classList.remove('visible');
+    }
+  }
+
+  // Fecha de registro
+  const fechaTxtEl = document.getElementById('vp-fecha-txt');
+  if (fechaTxtEl && u.fecha) {
+    const d = new Date(u.fecha);
+    const meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    fechaTxtEl.textContent = `Se unió en ${meses[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  // Stats
+  const statsEl = document.getElementById('vp-stats');
+  if (statsEl) {
+    const stats = [
+      { icon: 'forum',         val: u.total_posts      || 0, label: 'Posts'      },
+      { icon: 'group',         val: u.total_seguidores  || 0, label: 'Seguidores', id: 'vp-stat-seguidores' },
+      { icon: 'person_check',  val: u.total_siguiendo   || 0, label: 'Siguiendo',  id: 'vp-stat-siguiendo'  },
+    ];
+    statsEl.innerHTML = stats.map(s => `
+      <div class="vp-stat" ${s.id ? `id="${s.id}"` : ''}>
+        <span class="material-symbols-outlined">${s.icon}</span>
+        <strong>${s.val}</strong>
+        <span>${s.label}</span>
+      </div>
+    `).join('');
+  }
+
+  // ── FASE 3.2: Botón Seguir ──────────────────────────────────────────────
+  const followWrap = document.getElementById('vp-follow-wrap');
+  if (followWrap) {
+    if (u.es_mi_perfil) {
+      // No mostrar botón en el propio perfil
+      followWrap.style.display = 'none';
+    } else {
+      followWrap.style.display = '';
+      _vpActualizarBtnSeguir(u.yo_lo_sigo);
+    }
+  }
+  // Guardar estado actual en el botón para referencia
+  window._vpSiguiendo = u.yo_lo_sigo;
+  window._vpUidPerfil = u.id;
+
+  // Mostrar perfil, ocultar skeleton
+  if (skeleton) skeleton.style.display = 'none';
+  if (perfilEl) {
+    perfilEl.style.opacity = '0';
+    perfilEl.style.display = '';
+    // Fade-in suave sin transform/scale
+    requestAnimationFrame(() => {
+      perfilEl.style.transition = 'opacity .18s ease';
+      perfilEl.style.opacity = '1';
+    });
+  }
+
+  // Guardar UID y resetear pestañas para carga fresca
+  _vpUidActual = u.id;
+  _vpLoaded.publicaciones = false;
+  _vpLoaded.mundial = false;
+  _vpLoaded.galeria = false;
+  _vpLoaded.seguidores = false;
+  _vpLoaded.siguiendo  = false;
+
+  // Resetear a pestaña Publicaciones y cargar
+  document.querySelectorAll('.vp-tab-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+  document.querySelectorAll('.vp-tab-panel').forEach((p,i) => p.classList.toggle('active', i===0));
+  document.getElementById('vp-posts-lista').innerHTML =
+    '<div class="vp-tab-loading"><span class="material-symbols-outlined vp-spin">progress_activity</span>Cargando publicaciones…</div>';
+  document.getElementById('vp-mundial-contenido').innerHTML =
+    '<div class="vp-tab-loading"><span class="material-symbols-outlined vp-spin">progress_activity</span>Cargando pronósticos…</div>';
+  document.getElementById('vp-galeria-grid').innerHTML =
+    '<div class="vp-tab-loading"><span class="material-symbols-outlined vp-spin">progress_activity</span>Cargando galería…</div>';
+
+  _vpLoaded.publicaciones = true;
+  vpCargarPosts(u.id);
+}
+
+function cerrarVerPerfil() {
+  irSeccion(_vpOrigenSeccion || 'inicio');
+}
+
+// ── FASE 3.2: Lógica de seguir / dejar de seguir ──────────────────────────
+
+function _vpActualizarBtnSeguir(siguiendo) {
+  const btn   = document.getElementById('vp-follow-btn');
+  const icon  = document.getElementById('vp-follow-icon');
+  const label = document.getElementById('vp-follow-label');
+  if (!btn) return;
+  if (siguiendo) {
+    btn.classList.add('siguiendo');
+    icon.textContent  = 'how_to_reg';
+    label.textContent = 'Siguiendo';
+  } else {
+    btn.classList.remove('siguiendo');
+    icon.textContent  = 'person_add';
+    label.textContent = 'Seguir';
+  }
+}
+
+async function vpToggleSeguir() {
+  const btn = document.getElementById('vp-follow-btn');
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+
+  const uid       = window._vpUidPerfil;
+  const activo    = window._vpSiguiendo;
+  const endpoint  = activo ? `/api/dejar_de_seguir/${uid}` : `/api/seguir/${uid}`;
+
+  try {
+    const res  = await fetch(endpoint, { method: 'POST' });
+    const data = await res.json();
+    if (!data.ok && data.accion !== 'ya_seguia') throw new Error(data.error);
+
+    // Nuevo estado
+    const nuevoEstado = !activo;
+    window._vpSiguiendo = nuevoEstado;
+    _vpActualizarBtnSeguir(nuevoEstado);
+
+    // Actualizar contadores sin recargar
+    const statEl = document.getElementById('vp-stat-seguidores');
+    if (statEl) {
+      const numEl = statEl.querySelector('strong');
+      if (numEl) {
+        const actual = parseInt(numEl.textContent) || 0;
+        numEl.textContent = Math.max(0, actual + (nuevoEstado ? 1 : -1));
+      }
+    }
+  } catch (err) {
+    console.error('Error al seguir/dejar de seguir:', err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ─── PESTAÑAS DEL PERFIL PÚBLICO ─────────────────────────────────────────────
+
+let _vpUidActual = null;
+const _vpLoaded = { publicaciones: false, mundial: false, galeria: false, seguidores: false, siguiendo: false };
+
+function vpCambiarTab(btn, tab) {
+  document.querySelectorAll('.vp-tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.vp-tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('vp-tab-' + tab).classList.add('active');
+  if (!_vpLoaded[tab] && _vpUidActual) {
+    _vpLoaded[tab] = true;
+    if (tab === 'publicaciones') vpCargarPosts(_vpUidActual);
+    else if (tab === 'mundial')  vpCargarMundial(_vpUidActual);
+    else if (tab === 'galeria')  vpCargarGaleria(_vpUidActual);
+    else if (tab === 'seguidores') vpCargarSocial('seguidores', _vpUidActual);
+    else if (tab === 'siguiendo')  vpCargarSocial('siguiendo',  _vpUidActual);
+  }
+}
+
+function _vpEscape(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function vpCargarPosts(uid) {
+  const cont = document.getElementById('vp-posts-lista');
+  if (!cont) return;
+  cont.innerHTML = '<div class="vp-tab-loading"><span class="material-symbols-outlined vp-spin">progress_activity</span>Cargando…</div>';
+  try {
+    const r = await fetch('/api/perfil/posts/' + uid, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const d = await r.json();
+    if (!d.ok || !d.posts.length) {
+      cont.innerHTML = '<div class="vp-empty-tab"><span class="material-symbols-outlined">forum</span><p>Aún no hay publicaciones.</p></div>';
+      return;
+    }
+    cont.innerHTML = d.posts.map(p => {
+      let mediaHtml = '';
+      if (p.media) {
+        if (p.media_tipo === 'imagen') {
+          mediaHtml = `<img src="${p.media}" class="vp-post-img" loading="lazy" onclick="abrirMediaModal && abrirMediaModal('${p.media}','imagen')">`;
+        } else if (p.media_tipo === 'video') {
+          mediaHtml = `<video controls class="vp-post-img" preload="none"><source src="${p.media}"></video>`;
+        }
+      }
+      const gifHtml = p.gif_url
+        ? `<img src="${p.gif_url}" class="post-gif-img" loading="lazy">`
+        : '';
+      const texto = p.texto ? `<p class="vp-post-texto">${_vpEscape(p.texto)}</p>` : '';
+      const pinBanner = p.fijado ? `<div class="vp-post-pin"><span class="material-symbols-outlined">push_pin</span><span>Fijado</span></div>` : '';
+      return `<div class="vp-post-card${p.fijado ? ' vp-post-pinned' : ''}">
+        ${pinBanner}
+        <span class="vp-post-fecha">${p.fecha}</span>
+        ${texto}${gifHtml}${mediaHtml}
+        <div class="vp-post-acciones">
+          <span class="vp-post-accion"><span class="material-symbols-outlined">favorite</span>${p.total_likes}</span>
+          <span class="vp-post-accion"><span class="material-symbols-outlined">chat_bubble</span>${p.total_comentarios}</span>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) {
+    cont.innerHTML = '<div class="vp-empty-tab"><p>Error al cargar publicaciones.</p></div>';
+  }
+}
+
+async function vpCargarMundial(uid) {
+  const cont = document.getElementById('vp-mundial-contenido');
+  if (!cont) return;
+  cont.innerHTML = '<div class="vp-tab-loading"><span class="material-symbols-outlined vp-spin">progress_activity</span>Cargando…</div>';
+  try {
+    const r = await fetch('/api/perfil/mundial/' + uid, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const d = await r.json();
+    if (!d.ok || !d.pronosticos.length) {
+      cont.innerHTML = '<div class="vp-empty-tab"><span class="material-symbols-outlined">sports_soccer</span><p>Aún no hay pronósticos registrados.</p></div>';
+      return;
+    }
+    const resumen = `<div class="vp-mundial-resumen">
+      <span class="material-symbols-outlined">emoji_events</span>
+      <div class="vp-mundial-resumen-txt">
+        <strong>${d.total_puntos}</strong><br>
+        <span>${d.pronosticos.length} pronósticos realizados</span>
+      </div>
+    </div>`;
+    const lista = d.pronosticos.map(p => {
+      const tienePuntos = p.res_local !== null && p.res_visitante !== null;
+      let cls = 'pnd', badge = '—';
+      if (tienePuntos) {
+        cls = p.puntos >= 3 ? 'p3' : p.puntos >= 1 ? 'p1' : 'p0';
+        badge = p.puntos + ' pt' + (p.puntos !== 1 ? 's' : '');
+      }
+      const resSt = tienePuntos ? `<small style="color:var(--text3);font-size:.7rem">(${p.res_local}-${p.res_visitante})</small>` : '';
+      return `<div class="vp-prono-item">
+        <span class="vp-prono-equip">${_vpEscape(p.local)}</span>
+        <div style="text-align:center;min-width:70px">
+          <div class="vp-prono-score">${p.pred_local} - ${p.pred_visitante}</div>
+          ${resSt}
+          <div class="vp-prono-grupo">${p.grupo}</div>
+        </div>
+        <span class="vp-prono-equip visitante">${_vpEscape(p.visitante)}</span>
+        <span class="vp-prono-puntos ${cls}">${badge}</span>
+      </div>`;
+    }).join('');
+    cont.innerHTML = resumen + '<div class="vp-pronosticos-lista">' + lista + '</div>';
+  } catch(e) {
+    cont.innerHTML = '<div class="vp-empty-tab"><p>Error al cargar pronósticos.</p></div>';
+  }
+}
+
+async function vpCargarGaleria(uid) {
+  const cont = document.getElementById('vp-galeria-grid');
+  if (!cont) return;
+  cont.innerHTML = '<div class="vp-tab-loading"><span class="material-symbols-outlined vp-spin">progress_activity</span>Cargando…</div>';
+  try {
+    const r = await fetch('/api/perfil/galeria/' + uid, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const d = await r.json();
+    if (!d.ok || !d.items.length) {
+      cont.innerHTML = '<div class="vp-empty-tab"><span class="material-symbols-outlined">photo_library</span><p>Aún no hay fotos en la galería.</p></div>';
+      return;
+    }
+    cont.innerHTML = d.items.map(item => {
+      if (item.tipo === 'video') {
+        return `<div class="vp-galeria-item" onclick="abrirMediaModal && abrirMediaModal('${item.ruta}','video')">
+          <video preload="none" muted><source src="${item.ruta}"></video>
+          <div class="vp-galeria-video-badge"><span class="material-symbols-outlined">play_arrow</span></div>
+        </div>`;
+      }
+      return `<div class="vp-galeria-item" onclick="abrirMediaModal && abrirMediaModal('${item.ruta}','imagen')">
+        <img src="${item.ruta}" alt="${_vpEscape(item.descripcion)}" loading="lazy">
+      </div>`;
+    }).join('');
+  } catch(e) {
+    cont.innerHTML = '<div class="vp-empty-tab"><p>Error al cargar galería.</p></div>';
+  }
+}
+
+// ─── Listeners globales para clicks en avatares / nombres / @usuarios ────────
+// Se usa delegación de eventos para capturar también elementos añadidos dinámicamente
+
+document.addEventListener('click', function(e) {
+  // Buscar el trigger más cercano con data-ver-perfil
+  const trigger = e.target.closest('[data-ver-perfil]');
+  if (!trigger) return;
+
+  e.preventDefault();
+  e.stopPropagation();
+
+  const nombreUsuario = trigger.dataset.verPerfil;
+  const seccionActual = localStorage.getItem('seccion') || 'inicio';
+
+  verPerfil(nombreUsuario, seccionActual);
+});
+
+// ── FASE 3.3: Listas de Seguidores / Siguiendo ────────────────────────────────
+
+const _VP_PAGE_SIZE = 15;
+
+const _vpSocial = {
+  seguidores: { todos: [], visibles: 0, filtro: '' },
+  siguiendo:  { todos: [], visibles: 0, filtro: '' },
+};
+
+async function vpCargarSocial(tipo, uid) {
+  const listaEl = document.getElementById(`vp-lista-${tipo}`);
+  const masEl   = document.getElementById(`vp-mas-${tipo}`);
+  if (!listaEl) return;
+
+  listaEl.innerHTML = `
+    <div class="vp-tab-loading">
+      <span class="material-symbols-outlined vp-spin">progress_activity</span>
+      Cargando…
+    </div>`;
+  if (masEl) masEl.style.display = 'none';
+
+  try {
+    const endpoint = tipo === 'seguidores' ? `/api/seguidores/${uid}` : `/api/siguiendo/${uid}`;
+    const res  = await fetch(endpoint);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Error');
+
+    const lista = tipo === 'seguidores' ? data.seguidores : data.siguiendo;
+    _vpSocial[tipo].todos    = lista || [];
+    _vpSocial[tipo].visibles = 0;
+    _vpSocial[tipo].filtro   = '';
+
+    const searchEl = document.getElementById(`vp-search-${tipo}`);
+    if (searchEl) searchEl.value = '';
+
+    _vpRenderSocial(tipo);
+
+  } catch (err) {
+    listaEl.innerHTML = `
+      <div class="vp-social-empty">
+        <span class="material-symbols-outlined">wifi_off</span>
+        No se pudo cargar la lista.
+      </div>`;
+  }
+}
+
+function _vpFiltrados(tipo) {
+  const q = (_vpSocial[tipo].filtro || '').toLowerCase().trim();
+  if (!q) return _vpSocial[tipo].todos;
+  return _vpSocial[tipo].todos.filter(u =>
+    (u.nombre  || '').toLowerCase().includes(q) ||
+    (u.usuario || '').toLowerCase().includes(q)
+  );
+}
+
+function _vpRenderSocial(tipo) {
+  const listaEl = document.getElementById(`vp-lista-${tipo}`);
+  const masEl   = document.getElementById(`vp-mas-${tipo}`);
+  if (!listaEl) return;
+
+  const filtrados = _vpFiltrados(tipo);
+
+  if (!filtrados.length) {
+    const esVacio  = !_vpSocial[tipo].todos.length;
+    const iconV    = tipo === 'seguidores' ? 'group_off' : 'person_off';
+    const msgV     = tipo === 'seguidores' ? 'Aún no tiene seguidores.' : 'No sigue a nadie todavía.';
+    listaEl.innerHTML = `
+      <div class="vp-social-empty">
+        <span class="material-symbols-outlined">${esVacio ? iconV : 'search_off'}</span>
+        ${esVacio ? msgV : 'No se encontraron usuarios.'}
+      </div>`;
+    if (masEl) masEl.style.display = 'none';
+    return;
+  }
+
+  const hasta = Math.min(_vpSocial[tipo].visibles + _VP_PAGE_SIZE, filtrados.length);
+  _vpSocial[tipo].visibles = hasta;
+
+  listaEl.innerHTML = filtrados.slice(0, hasta).map(u => _vpSocialItemHTML(u)).join('');
+
+  if (masEl) masEl.style.display = hasta < filtrados.length ? '' : 'none';
+}
+
+function _vpSocialItemHTML(u) {
+  const inicial = (u.nombre || 'U')[0].toUpperCase();
+  const avatar  = u.foto
+    ? `<img class="vp-social-avatar" src="${_vpEscape(u.foto)}" alt="" loading="lazy">`
+    : `<div class="vp-social-letra">${inicial}</div>`;
+  return `
+    <button class="vp-social-item" onclick="verPerfil('${_vpEscape(u.usuario)}','ver-perfil')">
+      ${avatar}
+      <div class="vp-social-info">
+        <p class="vp-social-nombre">${_vpEscape(u.nombre)}</p>
+        <p class="vp-social-usuario">@${_vpEscape(u.usuario)}</p>
+      </div>
+      <span class="material-symbols-outlined vp-social-chevron">chevron_right</span>
+    </button>`;
+}
+
+function vpFiltrarSocial(tipo) {
+  const searchEl = document.getElementById(`vp-search-${tipo}`);
+  if (!searchEl) return;
+  _vpSocial[tipo].filtro   = searchEl.value;
+  _vpSocial[tipo].visibles = 0;
+  _vpRenderSocial(tipo);
+}
+
+function vpMostrarMas(tipo) {
+  _vpRenderSocial(tipo);
+}
+</script>

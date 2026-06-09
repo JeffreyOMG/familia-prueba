@@ -1,0 +1,759 @@
+<section class="section" id="sec-perfil">
+
+  <!-- CABECERA PERFIL -->
+  <div class="content-card pf-hero">
+    <div class="pf-avatar-wrap">
+      <img src="{{ usuario.foto or '' }}" id="preview-foto-perfil" class="pf-avatar-img user-avatar-img" style="{{ '' if usuario.foto else 'display:none;' }}">
+      <div class="user-avatar pf-avatar-letter" id="pf-avatar-letter" style="{{ 'display:none;' if usuario.foto else '' }}">{{ usuario.nombre[0]|upper }}</div>
+      <label class="pf-camera-btn" id="pf-camera-label" title="Cambiar foto">
+        <span class="material-symbols-outlined" id="pf-camera-icon">photo_camera</span>
+        <input type="file" accept="image/*" id="pf-foto-direct" style="display:none;" onchange="autoGuardarFoto(this)">
+      </label>
+    </div>
+    <div class="pf-hero-info">
+      <h2 class="pf-nombre" id="pf-hero-nombre">{{ usuario.nombre }}</h2>
+      <p class="pf-usuario">@{{ usuario.usuario }} &nbsp;·&nbsp; <span class="pf-rol-badge">{{ usuario.rol }}</span></p>
+      {% if usuario.bio %}<p class="pf-bio">{{ usuario.bio }}</p>{% endif %}
+      {% if usuario.gmail %}<p class="pf-gmail"><span class="material-symbols-outlined">mail</span>{{ usuario.gmail }}</p>{% endif %}
+      {% if usuario.fecha %}
+      <p class="pf-miembro-desde"><span class="material-symbols-outlined">calendar_month</span>Miembro desde {{ usuario.fecha[:10] if usuario.fecha else '' }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ESTADÍSTICAS (solo social, sin datos financieros) -->
+  <div class="pf-stats-grid" id="pf-stats-grid">
+    <div class="pf-stat">
+      <span class="material-symbols-outlined">forum</span>
+      <strong id="stat-posts">{{ usuario_posts }}</strong>
+      <span>Posts</span>
+    </div>
+    <div class="pf-stat">
+      <span class="material-symbols-outlined">favorite</span>
+      <strong id="stat-likes">{{ usuario_likes }}</strong>
+      <span>Likes recibidos</span>
+    </div>
+    <div class="pf-stat">
+      <span class="material-symbols-outlined">emoji_events</span>
+      <strong id="stat-puntos">{{ usuario_puntos }}</strong>
+      <span>Pts Mundial</span>
+    </div>
+    <div class="pf-stat">
+      <span class="material-symbols-outlined">calendar_month</span>
+      <strong id="stat-fecha">{{ usuario.fecha[:7] if usuario.fecha else '—' }}</strong>
+      <span>Fecha registro</span>
+    </div>
+  </div>
+
+  <!-- PESTAÑAS DE CONTENIDO -->
+  <div class="pf-tabs-wrap">
+    <div class="pf-tabs-nav" role="tablist">
+      <button class="pf-tab-btn active" data-tab="publicaciones" onclick="pfCambiarTab(this,'publicaciones')">
+        <span class="material-symbols-outlined">grid_on</span>
+        <span class="pf-tab-label">Publicaciones</span>
+      </button>
+      <button class="pf-tab-btn" data-tab="mundial" onclick="pfCambiarTab(this,'mundial')">
+        <span class="material-symbols-outlined">sports_soccer</span>
+        <span class="pf-tab-label">Mundial</span>
+      </button>
+      <button class="pf-tab-btn" data-tab="galeria" onclick="pfCambiarTab(this,'galeria')">
+        <span class="material-symbols-outlined">photo_library</span>
+        <span class="pf-tab-label">Galería</span>
+      </button>
+    </div>
+
+    <!-- TAB: PUBLICACIONES -->
+    <div class="pf-tab-panel active" id="pf-tab-publicaciones">
+      <div id="pf-posts-lista" class="pf-posts-lista">
+        <div class="pf-tab-loading">
+          <span class="material-symbols-outlined pf-spin">progress_activity</span>
+          Cargando publicaciones…
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: MUNDIAL -->
+    <div class="pf-tab-panel" id="pf-tab-mundial">
+      <div id="pf-mundial-contenido" class="pf-mundial-contenido">
+        <div class="pf-tab-loading">
+          <span class="material-symbols-outlined pf-spin">progress_activity</span>
+          Cargando pronósticos…
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: GALERÍA -->
+    <div class="pf-tab-panel" id="pf-tab-galeria">
+      <div id="pf-galeria-grid" class="pf-galeria-grid">
+        <div class="pf-tab-loading">
+          <span class="material-symbols-outlined pf-spin">progress_activity</span>
+          Cargando galería…
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITAR PERFIL -->
+  <div class="content-card">
+    <div class="pf-section-head">
+      <span class="material-symbols-outlined">edit</span>
+      <h3>Editar Información</h3>
+    </div>
+    <form method="POST" action="/actualizar_perfil" enctype="multipart/form-data" id="form-perfil">
+      <div class="pf-form-grid">
+        <div class="pf-form-group">
+          <label class="pf-label">Nombre completo</label>
+          <input type="text" name="nombre" value="{{ usuario.nombre }}" class="pf-input" required>
+        </div>
+        <div class="pf-form-group">
+          <label class="pf-label">Usuario</label>
+          <input type="text" value="{{ usuario.usuario }}" class="pf-input pf-disabled" disabled>
+        </div>
+        <div class="pf-form-group pf-full">
+          <label class="pf-label">Gmail</label>
+          <input type="email" name="gmail" value="{{ usuario.gmail or '' }}" class="pf-input">
+        </div>
+        <div class="pf-form-group pf-full">
+          <label class="pf-label">Biografía</label>
+          <textarea name="bio" rows="3" class="pf-input pf-textarea" placeholder="Cuéntanos algo de ti...">{{ usuario.bio or '' }}</textarea>
+        </div>
+      </div>
+      <button type="submit" class="pf-btn-primary">
+        <span class="material-symbols-outlined">save</span> Guardar cambios
+      </button>
+    </form>
+  </div>
+
+  <!-- CAMBIAR CONTRASEÑA -->
+  <div class="content-card">
+    <div class="pf-section-head">
+      <span class="material-symbols-outlined">lock</span>
+      <h3>Cambiar Contraseña</h3>
+    </div>
+    <form method="POST" action="/cambiar_password">
+      <div class="pf-form-col">
+        <div class="pf-form-group pf-full">
+          <label class="pf-label">Contraseña actual</label>
+          <input type="password" name="actual" class="pf-input" required placeholder="••••••••">
+        </div>
+        <div class="pf-form-group pf-full">
+          <label class="pf-label">Nueva contraseña</label>
+          <input type="password" name="nueva" class="pf-input" required placeholder="Mín. 8 caracteres">
+        </div>
+        <div class="pf-form-group pf-full">
+          <label class="pf-label">Confirmar nueva</label>
+          <input type="password" name="confirmar" class="pf-input" required placeholder="Repite la contraseña">
+        </div>
+      </div>
+      <button type="submit" class="pf-btn-primary">
+        <span class="material-symbols-outlined">lock_reset</span> Cambiar contraseña
+      </button>
+    </form>
+  </div>
+
+  <!-- CERRAR SESIÓN -->
+  <div class="content-card pf-logout-card">
+    <div class="pf-section-head">
+      <span class="material-symbols-outlined">logout</span>
+      <h3>Sesión</h3>
+    </div>
+    <p class="pf-logout-desc">¿Quieres salir de tu cuenta en este dispositivo?</p>
+    <a href="/logout" class="pf-btn-logout">
+      <span class="material-symbols-outlined">logout</span> Cerrar sesión
+    </a>
+  </div>
+
+  <!-- APARIENCIA -->
+  <div class="content-card">
+    <h3><span class="material-symbols-outlined">palette</span> Apariencia</h3>
+    <div class="ajuste-row">
+      <div>
+        <div class="ajuste-label">Tema oscuro</div>
+        <div class="ajuste-desc">Cambia el fondo de la aplicación</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="toggle-dark" onchange="toggleTheme(this.checked)">
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      </label>
+    </div>
+    <div class="ajuste-row" style="margin-top:14px;">
+      <div>
+        <div class="ajuste-label">Color de acento</div>
+        <div class="ajuste-desc">Color principal de botones y elementos</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        {% for color in ['#ffd700','#4fc3f7','#a78bfa','#4ade80','#f87171','#fb923c'] %}
+        <button onclick="setAccent('{{ color }}')"
+          style="width:26px;height:26px;border-radius:50%;background:{{ color }};border:2px solid transparent;cursor:pointer;transition:border .2s;"
+          class="accent-btn" data-color="{{ color }}"></button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- SEGURIDAD -->
+  <div class="content-card">
+    <h3><span class="material-symbols-outlined">lock</span> Seguridad</h3>
+    <form method="POST" action="/cambiar_password">
+      <div style="display:grid;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Contraseña actual</label>
+          <input type="password" name="actual" class="form-input" required placeholder="••••••••">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nueva contraseña</label>
+          <input type="password" name="nueva" class="form-input" id="nueva-pwd" required placeholder="Mín. 8 caracteres">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirmar nueva</label>
+          <input type="password" name="confirmar" class="form-input" id="conf-pwd" required placeholder="Repite la contraseña"
+            oninput="checkPwdMatch()">
+        </div>
+        <div id="pwd-match-msg" style="font-size:.8rem;display:none;"></div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:10px;">
+        Cambiar contraseña
+      </button>
+    </form>
+  </div>
+
+  <!-- NOTIFICACIONES -->
+  <div class="content-card">
+    <h3><span class="material-symbols-outlined">notifications</span> Notificaciones</h3>
+    <div class="ajuste-row">
+      <div>
+        <div class="ajuste-label">Nuevas publicaciones</div>
+        <div class="ajuste-desc">Aviso cuando alguien publique en el feed</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="notif-posts" checked onchange="guardarPref('notif_posts',this.checked)">
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      </label>
+    </div>
+    <div class="ajuste-row" style="margin-top:12px;">
+      <div>
+        <div class="ajuste-label">Nuevos eventos</div>
+        <div class="ajuste-desc">Aviso cuando se cree un evento</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="notif-eventos" checked onchange="guardarPref('notif_eventos',this.checked)">
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      </label>
+    </div>
+    <div class="ajuste-row" style="margin-top:12px;">
+      <div>
+        <div class="ajuste-label">Sonido</div>
+        <div class="ajuste-desc">Reproducir sonido al llegar notificaciones</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="notif-sonido" onchange="guardarPref('notif_sonido',this.checked)">
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- SESIÓN -->
+  <div class="content-card">
+    <h3><span class="material-symbols-outlined">devices</span> Sesión activa</h3>
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);">
+      <span class="material-symbols-outlined" style="font-size:28px;opacity:.5;">computer</span>
+      <div>
+        <div style="font-size:.9rem;font-weight:600;">Este dispositivo</div>
+        <div style="font-size:.78rem;opacity:.5;" id="ua-info">Cargando...</div>
+      </div>
+      <span class="badge-ok" style="margin-left:auto;">Activa</span>
+    </div>
+    <a href="/logout" class="btn btn-ghost" style="margin-top:14px;display:inline-flex;align-items:center;gap:6px;">
+      <span class="material-symbols-outlined" style="font-size:16px;">logout</span>
+      Cerrar sesión
+    </a>
+  </div>
+
+  <!-- ZONA PELIGRO -->
+  {% if usuario.rol != 'admin' %}
+  <div class="content-card" style="border:1px solid rgba(255,77,77,.2);">
+    <h3 style="color:#ff6b6b;"><span class="material-symbols-outlined">warning</span> Zona de peligro</h3>
+    <p style="font-size:.88rem;opacity:.7;margin-bottom:14px;">Eliminar tu cuenta es irreversible. Todos tus datos, publicaciones y aportes serán borrados permanentemente.</p>
+    <button class="btn btn-danger" onclick="document.getElementById('modal-eliminar-cuenta').style.display='flex'">
+      <span class="material-symbols-outlined" style="font-size:16px;vertical-align:middle;">delete_forever</span>
+      Eliminar mi cuenta
+    </button>
+  </div>
+  {% endif %}
+
+</section>
+
+<!-- MODAL ELIMINAR CUENTA -->
+<div id="modal-eliminar-cuenta" class="modal-overlay" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal-box" onclick="event.stopPropagation()" style="max-width:420px;">
+    <div class="modal-header">
+      <h3 style="color:#ff6b6b;">⚠️ Eliminar cuenta</h3>
+      <button class="modal-close" onclick="document.getElementById('modal-eliminar-cuenta').style.display='none'">✕</button>
+    </div>
+    <p style="font-size:.9rem;opacity:.8;margin-bottom:16px;">Confirma tu contraseña para eliminar la cuenta. Esta acción es irreversible.</p>
+    <form method="POST" action="/eliminar_cuenta">
+      <div class="form-group">
+        <label class="form-label">Tu contraseña</label>
+        <input type="password" name="password_confirm" class="form-input" required placeholder="••••••••">
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px;">
+        <button type="button" class="btn btn-ghost" onclick="document.getElementById('modal-eliminar-cuenta').style.display='none'">Cancelar</button>
+        <button type="submit" class="btn btn-danger">Eliminar definitivamente</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+/* ── PERFIL MOBILE-FIRST ── */
+.pf-hero { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.pf-avatar-wrap { position: relative; flex-shrink: 0; }
+.pf-avatar-img { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 3px solid var(--border); display: block; }
+.pf-avatar-letter { width: 90px; height: 90px; font-size: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.pf-camera-btn {
+  position: absolute; bottom: 2px; right: 2px;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--card); border: 2px solid var(--border);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.pf-camera-btn .material-symbols-outlined { font-size: 15px; color: var(--text2); transition: color .2s; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pf-hero-info { flex: 1; min-width: 160px; }
+.pf-nombre { font-size: 1.2rem; font-weight: 700; margin: 0 0 4px; color: var(--text); }
+.pf-usuario { font-size: .85rem; color: var(--text2); margin: 0 0 6px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pf-rol-badge { padding: 2px 8px; border-radius: 20px; background: rgba(0,149,246,.12); color: var(--accent); font-size: .7rem; font-weight: 700; }
+.pf-bio { font-size: .85rem; color: var(--text2); margin: 6px 0 0; line-height: 1.4; }
+.pf-gmail { font-size: .8rem; color: var(--text3); margin: 4px 0 0; display: flex; align-items: center; gap: 4px; }
+.pf-gmail .material-symbols-outlined { font-size: 14px; }
+.pf-miembro-desde { font-size: .78rem; color: var(--text3); margin: 4px 0 0; display: flex; align-items: center; gap: 4px; }
+.pf-miembro-desde .material-symbols-outlined { font-size: 14px; }
+
+/* ── ESTADÍSTICAS ── */
+.pf-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+.pf-stat {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  transition: transform .15s, box-shadow .15s;
+}
+.pf-stat:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.pf-stat .material-symbols-outlined { font-size: 24px; color: var(--accent); }
+.pf-stat strong { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.pf-stat span:last-child { font-size: .68rem; color: var(--text3); line-height: 1.2; text-align: center; }
+
+/* ── PESTAÑAS ── */
+.pf-tabs-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 16px; }
+.pf-tabs-nav { display: flex; border-bottom: 1px solid var(--border); background: var(--bg2); }
+.pf-tab-btn {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 13px 8px; border: none; background: transparent; cursor: pointer;
+  color: var(--text3); font-size: .82rem; font-family: inherit; font-weight: 500;
+  border-bottom: 2.5px solid transparent; transition: color .2s, border-color .2s, background .2s;
+}
+.pf-tab-btn .material-symbols-outlined { font-size: 18px; }
+.pf-tab-btn:hover { color: var(--text); background: rgba(0,0,0,.04); }
+.pf-tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: transparent; font-weight: 700; }
+.pf-tab-label { display: none; }
+@media (min-width: 420px) { .pf-tab-label { display: inline; } }
+.pf-tab-panel { display: none; padding: 16px; min-height: 120px; }
+.pf-tab-panel.active { display: block; }
+.pf-tab-loading { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--text3); font-size: .88rem; padding: 30px 0; }
+
+/* ── PUBLICACIONES EN PERFIL ── */
+.pf-posts-lista { display: flex; flex-direction: column; gap: 14px; }
+.pf-post-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 14px; transition: border-color .15s;
+}
+.pf-post-card:hover { border-color: var(--accent); }
+.pf-post-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pf-post-fecha { font-size: .75rem; color: var(--text3); }
+.pf-post-texto { font-size: .9rem; color: var(--text); line-height: 1.5; margin: 0 0 10px; }
+.pf-post-img { width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
+.pf-post-acciones { display: flex; gap: 16px; }
+.pf-post-accion { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--text3); }
+.pf-post-accion .material-symbols-outlined { font-size: 16px; }
+.pf-empty-tab { text-align: center; padding: 40px 20px; color: var(--text3); }
+.pf-empty-tab .material-symbols-outlined { font-size: 40px; margin-bottom: 8px; display: block; opacity: .4; }
+.pf-empty-tab p { font-size: .88rem; margin: 0; }
+
+/* ── MUNDIAL EN PERFIL ── */
+.pf-mundial-resumen { display: flex; align-items: center; gap: 12px; background: var(--bg2); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--border); }
+.pf-mundial-resumen .material-symbols-outlined { font-size: 32px; color: var(--accent); }
+.pf-mundial-resumen-txt strong { font-size: 1.2rem; font-weight: 800; color: var(--text); }
+.pf-mundial-resumen-txt span { font-size: .8rem; color: var(--text3); }
+.pf-pronosticos-lista { display: flex; flex-direction: column; gap: 8px; }
+.pf-prono-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+}
+.pf-prono-equip { font-size: .82rem; font-weight: 600; color: var(--text); flex: 1; }
+.pf-prono-equip.visitante { text-align: right; }
+.pf-prono-score { font-size: .95rem; font-weight: 700; color: var(--accent); min-width: 44px; text-align: center; }
+.pf-prono-puntos { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; min-width: 28px; text-align: center; }
+.pf-prono-puntos.p3 { background: rgba(76,175,80,.15); color: #4caf50; }
+.pf-prono-puntos.p1 { background: rgba(255,193,7,.15); color: #ffc107; }
+.pf-prono-puntos.p0 { background: rgba(239,68,68,.1); color: #ef4444; }
+.pf-prono-puntos.pnd { background: rgba(100,100,100,.1); color: var(--text3); }
+.pf-prono-grupo { font-size: .65rem; color: var(--text3); text-transform: uppercase; }
+
+/* ── GALERÍA EN PERFIL ── */
+.pf-galeria-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pf-galeria-item { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--bg2); cursor: pointer; }
+.pf-galeria-item img, .pf-galeria-item video { width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.pf-galeria-item:hover img, .pf-galeria-item:hover video { transform: scale(1.05); }
+.pf-galeria-video-badge {
+  position: absolute; bottom: 4px; right: 4px;
+  background: rgba(0,0,0,.55); border-radius: 4px; padding: 2px 5px;
+}
+.pf-galeria-video-badge .material-symbols-outlined { font-size: 14px; color: #fff; }
+
+/* ── LOADING SPINNER ── */
+@keyframes pf-spin { to { transform: rotate(360deg); } }
+.pf-spin { display: inline-block; animation: pf-spin .8s linear infinite; }
+
+/* ── SECCIÓN HEAD ── */
+.pf-section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.pf-section-head h3 { font-size: 1rem; font-weight: 700; margin: 0; }
+.pf-section-head .material-symbols-outlined { font-size: 20px; color: var(--accent); }
+
+/* ── FORM ── */
+.pf-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.pf-form-col { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.pf-form-group { display: flex; flex-direction: column; gap: 5px; }
+.pf-full { grid-column: 1 / -1; }
+.pf-label { font-size: .78rem; font-weight: 600; color: var(--text2); }
+.pf-input {
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px; font-size: .9rem;
+  background: var(--bg2); color: var(--text);
+  width: 100%; box-sizing: border-box; font-family: inherit;
+  transition: border-color .15s;
+}
+.pf-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,149,246,.1); }
+.pf-disabled { opacity: .5; cursor: not-allowed; }
+.pf-textarea { resize: vertical; min-height: 70px; }
+
+.pf-btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 20px; width: 100%;
+    border-radius: 10px; border: none;
+    background: var(--accent-gradient, linear-gradient(135deg,#ff6b9d,#ff4d8d,#c9236a));
+    font-size: .9rem; font-weight: 600; font-family: inherit;
+    cursor: pointer;
+    transition: opacity .15s ease, transform .1s ease, box-shadow .2s ease;
+}
+body.dark-mode .pf-btn-primary { box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+
+.pf-logout-card { border: 1px solid rgba(239,68,68,.2); }
+.pf-logout-desc { font-size: .85rem; color: var(--text3); margin: 0 0 14px; }
+.pf-btn-logout {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 11px 20px; width: 100%; box-sizing: border-box;
+  border-radius: 10px; border: 1.5px solid rgba(239,68,68,.5);
+  background: rgba(239,68,68,.08); color: #ef4444;
+  font-size: .9rem; font-weight: 600; font-family: inherit;
+  text-decoration: none; cursor: pointer;
+  transition: background .15s, transform .1s;
+}
+.pf-btn-logout:hover, .pf-btn-logout:active { background: rgba(239,68,68,.18); transform: scale(.98); }
+.pf-btn-logout .material-symbols-outlined { font-size: 18px; }
+
+body.dark-mode .pf-input { background: var(--bg2); border-color: var(--border); color: var(--text); }
+body.dark-mode .pf-stat { background: var(--card); border-color: var(--border); }
+body.dark-mode .pf-hero { background: var(--card); }
+
+@media (max-width: 600px) {
+  .pf-hero { flex-direction: column; align-items: center; text-align: center; }
+  .pf-usuario { justify-content: center; }
+  .pf-gmail, .pf-miembro-desde { justify-content: center; }
+  .pf-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .pf-form-grid { grid-template-columns: 1fr; }
+  .pf-full { grid-column: auto; }
+  .pf-galeria-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 380px) {
+  .pf-stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .pf-avatar-img, .pf-avatar-letter { width: 76px; height: 76px; }
+  .pf-galeria-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+//  PERFIL – Sistema de pestañas + carga dinámica desde API
+// ═══════════════════════════════════════════════════════════════════════
+
+const _PF_UID = {{ usuario.id }};
+const _PF_LOADED = { publicaciones: false, mundial: false, galeria: false };
+
+// ─── Cambio de pestaña ─────────────────────────────────────────────────
+function pfCambiarTab(btn, tab) {
+  document.querySelectorAll('.pf-tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.pf-tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pf-tab-' + tab).classList.add('active');
+  if (!_PF_LOADED[tab]) {
+    _PF_LOADED[tab] = true;
+    if (tab === 'publicaciones') pfCargarPosts();
+    else if (tab === 'mundial')  pfCargarMundial();
+    else if (tab === 'galeria')  pfCargarGaleria();
+  }
+}
+
+// ─── Cargar al abrir el perfil ─────────────────────────────────────────
+(function pfInit() {
+  // Resetear cache al abrir (carga fresca cada vez)
+  _PF_LOADED.publicaciones = false;
+  _PF_LOADED.mundial = false;
+  _PF_LOADED.galeria = false;
+  pfCargarPosts();
+  _PF_LOADED.publicaciones = true;
+})();
+
+// ─── PUBLICACIONES ─────────────────────────────────────────────────────
+async function pfCargarPosts() {
+  const cont = document.getElementById('pf-posts-lista');
+  if (!cont) return;
+  cont.innerHTML = '<div class="pf-tab-loading"><span class="material-symbols-outlined pf-spin">progress_activity</span>Cargando…</div>';
+  try {
+    const r = await fetch('/api/perfil/posts/' + _PF_UID, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const d = await r.json();
+    if (!d.ok || !d.posts.length) {
+      cont.innerHTML = '<div class="pf-empty-tab"><span class="material-symbols-outlined">forum</span><p>Aún no hay publicaciones.</p></div>';
+      return;
+    }
+    cont.innerHTML = d.posts.map(p => {
+      let mediaHtml = '';
+      if (p.media) {
+        if (p.media_tipo === 'imagen') {
+          mediaHtml = `<img src="${p.media}" class="pf-post-img" loading="lazy" onclick="abrirMediaModal && abrirMediaModal('${p.media}','imagen')">`;
+        } else if (p.media_tipo === 'video') {
+          mediaHtml = `<video controls class="pf-post-img" preload="none"><source src="${p.media}"></video>`;
+        }
+      }
+      const gifHtml = p.gif_url
+        ? `<img src="${p.gif_url}" class="post-gif-img" loading="lazy">`
+        : '';
+      const texto = p.texto ? `<p class="pf-post-texto">${_pfEscape(p.texto)}</p>` : '';
+      return `<div class="pf-post-card">
+        <div class="pf-post-meta">
+          <span class="pf-post-fecha">${p.fecha}</span>
+        </div>
+        ${texto}${gifHtml}${mediaHtml}
+        <div class="pf-post-acciones">
+          <span class="pf-post-accion"><span class="material-symbols-outlined">favorite</span>${p.total_likes}</span>
+          <span class="pf-post-accion"><span class="material-symbols-outlined">chat_bubble</span>${p.total_comentarios}</span>
+        </div>
+      </div>`;
+    }).join('');
+    // Actualizar stat
+    document.getElementById('stat-posts').textContent = d.posts.length;
+  } catch(e) {
+    cont.innerHTML = '<div class="pf-empty-tab"><p>Error al cargar publicaciones.</p></div>';
+  }
+}
+
+// ─── MUNDIAL ────────────────────────────────────────────────────────────
+async function pfCargarMundial() {
+  const cont = document.getElementById('pf-mundial-contenido');
+  if (!cont) return;
+  cont.innerHTML = '<div class="pf-tab-loading"><span class="material-symbols-outlined pf-spin">progress_activity</span>Cargando…</div>';
+  try {
+    const r = await fetch('/api/perfil/mundial/' + _PF_UID, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const d = await r.json();
+    if (!d.ok || !d.pronosticos.length) {
+      cont.innerHTML = '<div class="pf-empty-tab"><span class="material-symbols-outlined">sports_soccer</span><p>Aún no hay pronósticos registrados.</p></div>';
+      return;
+    }
+    // Resumen de puntos
+    const resumen = `<div class="pf-mundial-resumen">
+      <span class="material-symbols-outlined">emoji_events</span>
+      <div class="pf-mundial-resumen-txt">
+        <strong>${d.total_puntos}</strong><br>
+        <span>${d.pronosticos.length} pronósticos realizados</span>
+      </div>
+    </div>`;
+    // Lista de pronósticos
+    const lista = d.pronosticos.map(p => {
+      const tienePuntos = p.res_local !== null && p.res_visitante !== null;
+      let cls = 'pnd', badge = '—';
+      if (tienePuntos) {
+        cls = p.puntos >= 3 ? 'p3' : p.puntos >= 1 ? 'p1' : 'p0';
+        badge = p.puntos + ' pt' + (p.puntos !== 1 ? 's' : '');
+      }
+      const resSt = tienePuntos ? `<small style="color:var(--text3);font-size:.7rem">(${p.res_local}-${p.res_visitante})</small>` : '';
+      return `<div class="pf-prono-item">
+        <span class="pf-prono-equip">${_pfEscape(p.local)}</span>
+        <div style="text-align:center;min-width:70px">
+          <div class="pf-prono-score">${p.pred_local} - ${p.pred_visitante}</div>
+          ${resSt}
+          <div class="pf-prono-grupo">${p.grupo}</div>
+        </div>
+        <span class="pf-prono-equip visitante">${_pfEscape(p.visitante)}</span>
+        <span class="pf-prono-puntos ${cls}">${badge}</span>
+      </div>`;
+    }).join('');
+    cont.innerHTML = resumen + '<div class="pf-pronosticos-lista">' + lista + '</div>';
+    // Actualizar stat
+    document.getElementById('stat-puntos').textContent = d.total_puntos;
+  } catch(e) {
+    cont.innerHTML = '<div class="pf-empty-tab"><p>Error al cargar pronósticos.</p></div>';
+  }
+}
+
+// ─── GALERÍA ────────────────────────────────────────────────────────────
+async function pfCargarGaleria() {
+  const cont = document.getElementById('pf-galeria-grid');
+  if (!cont) return;
+  cont.innerHTML = '<div class="pf-tab-loading"><span class="material-symbols-outlined pf-spin">progress_activity</span>Cargando…</div>';
+  try {
+    const r = await fetch('/api/perfil/galeria/' + _PF_UID, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const d = await r.json();
+    if (!d.ok || !d.items.length) {
+      cont.innerHTML = '<div class="pf-empty-tab"><span class="material-symbols-outlined">photo_library</span><p>Aún no hay fotos en la galería.</p></div>';
+      return;
+    }
+    cont.innerHTML = d.items.map(item => {
+      if (item.tipo === 'video') {
+        return `<div class="pf-galeria-item" onclick="abrirMediaModal && abrirMediaModal('${item.ruta}','video')">
+          <video preload="none" muted><source src="${item.ruta}"></video>
+          <div class="pf-galeria-video-badge"><span class="material-symbols-outlined">play_arrow</span></div>
+        </div>`;
+      }
+      return `<div class="pf-galeria-item" onclick="abrirMediaModal && abrirMediaModal('${item.ruta}','imagen')">
+        <img src="${item.ruta}" alt="${_pfEscape(item.descripcion)}" loading="lazy">
+      </div>`;
+    }).join('');
+  } catch(e) {
+    cont.innerHTML = '<div class="pf-empty-tab"><p>Error al cargar galería.</p></div>';
+  }
+}
+
+// ─── Utilidad escape XSS ───────────────────────────────────────────────
+function _pfEscape(str) {
+  return (str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+//  FOTO DE PERFIL
+// ═══════════════════════════════════════════════════════════════════════
+function _aplicarFotoGlobal(fotoUrl) {
+  document.querySelectorAll('img.user-avatar-img').forEach(img => {
+    img.src = fotoUrl; img.style.display = '';
+  });
+  document.querySelectorAll('.sidebar-av-letter, .navbar-av-letter, #pf-avatar-letter').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.sidebar-av-img, .navbar-av-img').forEach(img => { img.src = fotoUrl; img.style.display = ''; });
+  const prev = document.getElementById('preview-foto-perfil');
+  if (prev) { prev.src = fotoUrl; prev.style.display = ''; }
+}
+
+function _comprimirImagen(file, maxPx = 800, quality = 0.82) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const blobUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(blobUrl);
+      let { width, height } = img;
+      if (width > maxPx || height > maxPx) {
+        if (width > height) { height = Math.round(height * maxPx / width); width = maxPx; }
+        else                { width  = Math.round(width  * maxPx / height); height = maxPx; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      canvas.toBlob(blob => resolve(blob || file), 'image/jpeg', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(blobUrl); resolve(file); };
+    img.src = blobUrl;
+  });
+}
+
+async function autoGuardarFoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const blobUrl = URL.createObjectURL(file);
+  _aplicarFotoGlobal(blobUrl);
+  const icon  = document.getElementById('pf-camera-icon');
+  const label = document.getElementById('pf-camera-label');
+  if (icon)  { icon.textContent = 'hourglass_top'; icon.style.animation = 'spin 1s linear infinite'; }
+  if (label) label.style.pointerEvents = 'none';
+  const compressed = await _comprimirImagen(file);
+  const formPerfil = document.getElementById('form-perfil');
+  const fd = new FormData();
+  fd.append('foto_perfil', compressed, 'perfil.jpg');
+  if (formPerfil) {
+    ['nombre','gmail','bio'].forEach(name => {
+      const el = formPerfil.querySelector('[name="' + name + '"]');
+      if (el) fd.append(name, el.value);
+    });
+  }
+  try {
+    const res  = await fetch('/actualizar_perfil', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok !== false) {
+      if (data.foto) _aplicarFotoGlobal(data.foto);
+      mostrarToast('📸 Foto actualizada');
+    } else {
+      mostrarToast('❌ ' + (data.error || 'Error al guardar foto'), 'error');
+    }
+  } catch (err) {
+    mostrarToast('❌ Error de conexión', 'error');
+  }
+  if (icon)  { icon.textContent = 'photo_camera'; icon.style.animation = ''; }
+  if (label) label.style.pointerEvents = '';
+  input.value = '';
+}
+
+/* ── FUNCIONES DE AJUSTES (integradas en perfil) ── */
+function setAccent(color){
+  document.documentElement.style.setProperty('--accent', color);
+  localStorage.setItem('accent', color);
+  document.querySelectorAll('.accent-btn').forEach(b => {
+    b.style.borderColor = b.dataset.color === color ? '#fff' : 'transparent';
+  });
+}
+
+function guardarPref(key, value){
+  localStorage.setItem(key, value);
+}
+
+function checkPwdMatch(){
+  const n = document.getElementById('nueva-pwd').value;
+  const c = document.getElementById('conf-pwd').value;
+  const msg = document.getElementById('pwd-match-msg');
+  if(!c) { msg.style.display='none'; return; }
+  msg.style.display = 'block';
+  if(n===c){ msg.textContent='✅ Las contraseñas coinciden'; msg.style.color='#4caf50'; }
+  else     { msg.textContent='❌ Las contraseñas no coinciden'; msg.style.color='#ff6b6b'; }
+}
+
+/* Cargar prefs al entrar a perfil */
+document.addEventListener('DOMContentLoaded', () => {
+  // Tema
+  const dark = localStorage.getItem('theme') === 'dark';
+  const toggleDark = document.getElementById('toggle-dark');
+  if(toggleDark) toggleDark.checked = dark;
+
+  // Acento
+  const accent = localStorage.getItem('accent') || '#ffd700';
+  document.documentElement.style.setProperty('--accent', accent);
+  document.querySelectorAll('.accent-btn').forEach(b => {
+    b.style.borderColor = b.dataset.color === accent ? '#fff' : 'transparent';
+  });
+
+  // Notificaciones
+  ['notif_posts','notif_eventos','notif_sonido'].forEach(k => {
+    const el = document.getElementById(k.replace('_','-'));
+    if(el) el.checked = localStorage.getItem(k) !== 'false';
+  });
+
+  // Info dispositivo
+  const ua = navigator.userAgent;
+  const browser = ua.includes('Chrome') ? 'Chrome' : ua.includes('Firefox') ? 'Firefox' :
+                  ua.includes('Safari') ? 'Safari' : ua.includes('Edge') ? 'Edge' : 'Navegador';
+  const os = ua.includes('Windows') ? 'Windows' : ua.includes('Mac') ? 'macOS' :
+             ua.includes('Linux') ? 'Linux' : ua.includes('Android') ? 'Android' : 'iOS';
+  const uaEl = document.getElementById('ua-info');
+  if(uaEl) uaEl.textContent = `${browser} en ${os}`;
+});
+</script>
